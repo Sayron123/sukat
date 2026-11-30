@@ -78,6 +78,14 @@ def test_void_stock_in_takes_stock_back_out(api, db, manager, cement):
     assert _stock(db, cement["id"]) == Decimal("10")
 
 
+def test_cannot_void_consumed_delivery(api, db, manager, cement):
+    line = {"product_id": cement["id"], "qty": "3", "unit": "bag"}
+    delivery = _txn(api, manager, "stock_in", [line])
+    _txn(api, manager, "sale", [{**line, "qty": "12"}])
+    assert api.post(f"/transactions/{delivery['id']}/void", headers=manager).status_code == 409
+    assert _stock(db, cement["id"]) == Decimal("1")
+
+
 def test_void_restores_against_current_stock(api, db, manager, cement):
     """Other sales after the voided one stay counted."""
     first = _txn(api, manager, "sale", [{"product_id": cement["id"], "qty": "3", "unit": "bag"}])

@@ -49,8 +49,7 @@ class TransactionIn(BaseModel):
     type: Literal["stock_in", "sale"] = "stock_in"
     scan_id: UUID | None = None
     lines: list[TransactionLineIn] = Field(min_length=1, max_length=200)
-    # Sales only: save even if some stock would go below 0 (stores sometimes sell before
-    # recording the delivery). Without it, such a sale is refused with the list.
+    # Older clients send this field. It never overrides stock validation.
     confirm: bool = False
 
     @model_validator(mode="after")
@@ -137,6 +136,7 @@ class ReviewLineOut(BaseModel):
     item_text: str | None
     product_id: UUID | None
     product_name: str | None
+    stock_qty: Decimal | None
     base_unit: str | None
     suggested_new_name: str | None
     is_new: bool

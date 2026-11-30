@@ -1,4 +1,4 @@
-"""Saving sales: stock goes down, default prices, negative-stock confirm, idempotency."""
+"""Saving sales: stock goes down, default prices, insufficient stock, idempotency."""
 
 import uuid
 from decimal import Decimal
@@ -96,7 +96,7 @@ def test_same_client_request_id_does_not_reduce_twice(api, db, manager, cement):
     assert _stock(db, cement["id"]) == Decimal("8")
 
 
-def test_negative_stock_needs_confirm(api, db, manager, nails, cement):
+def test_sale_cannot_exceed_available_stock(api, db, manager, nails, cement):
     rid = _rid()
     lines = [
         {"product_id": cement["id"], "qty": "12", "unit": "bag"},  # only 10 in stock
@@ -115,7 +115,7 @@ def test_negative_stock_needs_confirm(api, db, manager, nails, cement):
             "stock_after": "-2.000",
         }
     ]
-    # Nothing was saved, so the same request id can be sent again with confirm.
+    # Refusal rolls back the entire receipt, including the line with enough stock.
     assert _stock(db, cement["id"]) == Decimal("10") and _stock(db, nails["id"]) == Decimal("100")
     assert (
         db.scalar(select(func.count()).select_from(Transaction).where(Transaction.type == "sale"))
@@ -123,8 +123,11 @@ def test_negative_stock_needs_confirm(api, db, manager, nails, cement):
     )
 
     confirmed = _txn(api, manager, "sale", lines, rid, confirm=True)
-    assert confirmed.status_code == 201
-    assert _stock(db, cement["id"]) == Decimal("-2")
+    assert confirmed.status_code == 409
+    lines[0]["qty"] = "10"
+    assert _txn(api, manager, "sale", lines, rid).status_code == 201
+    assert _stock(db, cement["id"]) == 0
+    assert _txn(api, manager, "sale", lines).status_code == 409
 
 
 def test_two_lines_of_one_product_count_together_for_negative_stock(api, manager, cement):
@@ -282,17 +285,17 @@ def test_transaction_list_is_per_store(api, two_stores):
 # ---------- concurrency ----------
 
 
-def test_concurrent_sales_all_count(db, db_sessionmaker, manager, cement):
+@pytest.mark.parametrize("n", [6, 11])
+def test_concurrent_sales_respect_stock(db, db_sessionmaker, manager, cement, n):
     import threading
 
     from fastapi.security import HTTPAuthorizationCredentials
 
     from app.auth.deps import get_current_member
     from app.inventory.schemas import TransactionIn
-    from app.inventory.stock_service import save_transaction
+    from app.inventory.stock_service import NegativeStock, save_transaction
 
     token = manager["Authorization"].split(" ", 1)[1]
-    n = 6
     barrier = threading.Barrier(n)
     errors: list[BaseException] = []
 
@@ -320,17 +323,19 @@ def test_concurrent_sales_all_count(db, db_sessionmaker, manager, cement):
         t.start()
     for t in threads:
         t.join(timeout=30)
-    assert errors == []
-    assert _stock(db, cement["id"]) == Decimal(10 - n)
+    remaining = max(10 - n, 0)
+    assert len(errors) == max(n - 10, 0)
+    assert all(isinstance(e, NegativeStock) for e in errors)
+    assert _stock(db, cement["id"]) == remaining
     afters = sorted(
         db.scalars(select(StockMovement.stock_after).where(StockMovement.qty_change < 0))
     )
-    assert afters == [Decimal(i) for i in range(10 - n, 10)]  # each sale saw the previous
+    assert afters == [Decimal(i) for i in range(remaining, 10)]  # each sale saw the previous
 
 
 def test_refused_sale_releases_its_locks_immediately(db_sessionmaker, manager, cement):
     """After a negative_stock refusal, the product row must not stay locked while the
-    request's session is still open, or the phone's 'Save anyway' would have to wait."""
+    request's session is still open, so other staff can immediately save a valid transaction."""
     from fastapi.security import HTTPAuthorizationCredentials
     from sqlalchemy import text
 
