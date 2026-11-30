@@ -13,10 +13,12 @@ export function formatQty(qty: string): string {
   return qty.includes(".") ? qty.replace(/\.?0+$/, "") : qty;
 }
 
-/**
- * Parse what a person types as a price into centavos, without floating point.
- * "1,250.5" -> 125050. Returns null for blank, undefined for invalid input.
- */
+/** Available units on stock screens, including stores with unreconciled balances. */
+export function formatAvailableQty(qty: string): string {
+  return Number(qty) <= 0 ? "0" : formatQty(qty);
+}
+
+/** Parse a typed peso amount into centavos; blank is null, invalid input is undefined. */
 export function pesosToCentavos(input: string): number | null | undefined {
   const text = input.replace(/[,\s₱]/g, "");
   if (text === "") return null;

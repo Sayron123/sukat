@@ -10,7 +10,7 @@ import { MascotMessage } from "@/components/mascot";
 import { PageHeader, headerIconClass } from "@/components/page-header";
 import { Badge, Button, Card, Loading, Pager, StockBadge, isOutOfStock } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
-import { formatPeso, formatQty, formatShortWhen } from "@/lib/format";
+import { formatPeso, formatAvailableQty, formatQty, formatShortWhen } from "@/lib/format";
 import { KIND_TITLE } from "@/lib/labels";
 import { type Me, type MovementPage, type MovementRow, type Product, canEditProducts } from "@/lib/types";
 
@@ -95,7 +95,7 @@ export function ProductDetail({ id }: { id: string }) {
         <strong
           className={`mt-3 block text-[32px] leading-tight ${isOutOfStock(product.stock_qty) ? "text-red" : "text-text"}`}
         >
-          {formatQty(product.stock_qty)}{" "}
+          {formatAvailableQty(product.stock_qty)}{" "}
           <span className="text-base font-semibold text-muted">{product.base_unit} left</span>
         </strong>
       </div>

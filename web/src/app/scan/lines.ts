@@ -41,6 +41,7 @@ export function toEditLine(line: ReviewLine, index: number): EditLine {
             id: line.product_id,
             name: line.product_name,
             base_unit: line.base_unit,
+            stock_qty: line.stock_qty,
             price_centavos: null, // not needed: the server already filled the line's price
           }
         : null,

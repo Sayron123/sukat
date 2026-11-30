@@ -110,6 +110,9 @@ export function ReviewLineCard({
             )}
           </div>
           {line.newProduct && <Badge>New</Badge>}
+          {isSale && line.product?.stock_qty != null && Number(line.product.stock_qty) <= 0 && (
+            <Badge tone="red">Out of stock</Badge>
+          )}
           {differs && <Badge tone="amber">Price differs</Badge>}
           {line.approved && <Badge tone="green">Approved</Badge>}
         </div>
