@@ -4,7 +4,7 @@ Sukat has three parts:
 
 | Part | What it is | Where it runs |
 |---|---|---|
-| Database | PostgreSQL 16 | A managed Postgres (Neon, Supabase, Render, RDS, …) |
+| Database | PostgreSQL | Supabase (only its Postgres database) |
 | API | FastAPI, `api/Dockerfile` | Any host that runs a Docker image (Fly.io, Render, Railway, a VPS) |
 | Web | Next.js app in `web/` | Vercel, or any Node 22 host (`npm run build` then `npm start`) |
 
@@ -28,15 +28,22 @@ Make secrets with:
 python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-## 2. Database
+## 2. Database (Supabase)
 
-1. Create a PostgreSQL 16 database.
-2. Create a user for the app with its own strong password. Don't use `sukat:sukat`: the API refuses it.
-3. Note the connection string in this form:
-   `postgresql+psycopg://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require`
-4. Turn on daily backups in your provider (keep at least 7 days).
+The database is a Supabase project. The API uses it as a plain Postgres database: sign-in is the API's own, photos go to R2, and nothing calls Supabase Auth, Storage or the Supabase client. Local development and tests still use the Postgres in `docker-compose.yml`.
 
-You don't run migrations by hand: the API image runs `alembic upgrade head` each time it starts.
+1. Create a Supabase project in the region closest to the stores. Keep the database password.
+2. **Connect** → copy a connection string on port **5432**:
+   - **Direct connection** (`db.<ref>.supabase.co`) when the API host has IPv6 or the project has the IPv4 add-on;
+   - otherwise the **Session pooler** (`<region>.pooler.supabase.com`, user `postgres.<ref>`).
+
+   Don't use the **Transaction pooler** (port 6543). It hands each transaction to a different connection, so the timeouts the API sets on its connections (`DB_STATEMENT_TIMEOUT_MS`, `DB_LOCK_TIMEOUT_MS`, `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS`) and psycopg's prepared statements don't hold.
+3. Put it in this form, with `@`, `#` or `/` in the password URL-encoded:
+   `postgresql+psycopg://USER:PASSWORD@HOST:5432/postgres?sslmode=require`
+4. **Project Settings → Data API**: turn it off. Sukat never uses it, and Alembic creates the tables in the `public` schema without row level security, so with the Data API on they can be reached with the project's public key.
+5. Backups: the Pro plan keeps daily backups for 7 days. The Free plan has no automatic backups and pauses a project after 7 days without activity, so use Pro for a real store.
+
+You don't run migrations by hand: the API image runs `alembic upgrade head` each time it starts. To look at the data or run a one-off check, use the Supabase **SQL Editor**.
 
 ## 3. Cloudflare R2 (photos)
 
@@ -168,6 +175,6 @@ Deploy the API first: so far, migrations only add things, so the old web app kee
 - Every API response has an `X-Request-ID`. Each log line shows it in `[brackets]`, and Sentry tags events with `request_id`. Search the logs for it.
 - API won't start: read the first error line. Unsafe settings name the setting to fix.
 - "The server is busy right now. Please try again." (503): a query ran past `DB_STATEMENT_TIMEOUT_MS`, or a save waited past `DB_LOCK_TIMEOUT_MS` for a row another request was changing. The log line says which. Repeating the save is safe.
-- `/health` returns 503: the API can't reach the database. Check `DATABASE_URL` and the database's allowed IPs.
+- `/health` returns 503: the API can't reach the database. Check `DATABASE_URL`, the Supabase project's network restrictions, and that the project isn't paused.
 - Photo uploads fail: check the R2 CORS rule has the exact web origin, and the R2 keys.
 - "Too many sign-ups / failed attempts" for everyone: `INTERNAL_API_SECRET` differs between the API and the web app, so all users look like one IP.
