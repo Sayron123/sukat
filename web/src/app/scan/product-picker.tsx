@@ -10,6 +10,7 @@ export type PickedProduct = {
   id: string;
   name: string;
   base_unit: string;
+  stock_qty: string | null;
   price_centavos: number | null;
 };
 
@@ -41,6 +42,7 @@ export function useProductSearch(text: string, enabled: boolean): PickedProduct[
                 id: p.id,
                 name: p.name,
                 base_unit: p.base_unit,
+                stock_qty: p.stock_qty,
                 price_centavos: p.price_centavos,
               })),
             );
@@ -107,7 +109,7 @@ export function ProductPicker({
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
-                  onPick({ id: p.id, name: p.name, base_unit: p.base_unit, price_centavos: p.price_centavos });
+                  onPick(p);
                   setText(p.name);
                   setOpen(false);
                 }}

@@ -8,7 +8,7 @@ import { Icon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { Button, Field, Notice, Select } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
-import { centavosToInput, formatQty, pesosToCentavos } from "@/lib/format";
+import { centavosToInput, formatAvailableQty, formatQty, pesosToCentavos } from "@/lib/format";
 import { CATEGORIES, type Product } from "@/lib/types";
 
 const COMMON_UNITS = ["pc", "kg", "bag", "m", "l", "gal", "box", "roll", "sheet", "set", "pair", "can", "cu.m"];
@@ -162,7 +162,7 @@ export function ProductForm({ product }: { product?: Product }) {
           <div>
             <p className="mb-[7px] text-[13px] font-bold text-text">In stock</p>
             <p className="text-2xl leading-none font-bold text-text">
-              {formatQty(product.stock_qty)} <span className="text-[13px] font-normal text-muted">{product.base_unit}</span>
+              {formatAvailableQty(product.stock_qty)} <span className="text-[13px] font-normal text-muted">{product.base_unit}</span>
             </p>
             <p className="mt-1.5 text-[13px] text-subtle">Stock changes through deliveries and sales, not here.</p>
           </div>

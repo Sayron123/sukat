@@ -15,7 +15,7 @@ import { Button, Card, GhostButton, Notice, ghostButtonClass, textLinkClass } fr
 import { ApiError, api } from "@/lib/api-client";
 import { compressImage } from "@/lib/compress-image";
 import type { CropBox } from "@/lib/crop-box";
-import { formatPeso, formatQty, pesosToCentavos } from "@/lib/format";
+import { formatAvailableQty, formatPeso, formatQty, pesosToCentavos } from "@/lib/format";
 import { newRequestId } from "@/lib/request-id";
 import {
   canEditProducts,
@@ -518,8 +518,6 @@ function Review({
   const [showErrors, setShowErrors] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Set when the server says this sale would take stock below 0.
-  const [negative, setNegative] = useState<NegativeStockItem[] | null>(null);
   const [rescanning, setRescanning] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [confirmTrash, setConfirmTrash] = useState(false);
@@ -533,12 +531,7 @@ function Review({
   const total = lines.reduce((sum, l) => sum + (lineTotal(l) ?? 0), 0);
   const blockedNew = !canCreate && lines.some((l) => l.newProduct);
 
-  /**
-   * Send the save. `confirm` is true only after the user accepted the negative-stock
-   * warning; the same requestId is reused, which is safe because the refused attempt
-   * saved nothing.
-   */
-  async function save(confirm = false, pricesOk = false) {
+  async function save(pricesOk = false) {
     setShowErrors(true);
     if (lines.length === 0) return setError(`Add at least one line, or delete this ${paper}.`);
     if (lines.some((l) => lineProblem(l))) return setError("Fix the lines marked in red.");
@@ -558,7 +551,6 @@ function Review({
           client_request_id: requestId,
           type: mode,
           scan_id: scan.id,
-          confirm,
           lines: lines.map((l) => ({
             ...(l.newProduct
               ? { new_product: { name: l.newProduct.name.trim(), category: l.newProduct.category, base_unit: l.newProduct.base_unit.trim() } }
@@ -573,15 +565,15 @@ function Review({
       try {
         sessionStorage.removeItem(`sukat-save-${scan.id}`);
       } catch {}
-      setNegative(null);
       onSaved(txn);
     } catch (e) {
       setSaving(false);
       if (e instanceof ApiError && e.code === "negative_stock") {
-        setNegative((e.body as { products: NegativeStockItem[] }).products);
+        const items = (e.body as { products: NegativeStockItem[] }).products;
+        const available = items.map((p) => `${p.name} (${formatAvailableQty(p.stock)} ${p.base_unit} available)`).join(", ");
+        setError(`Not enough stock: ${available}. Check the quantities or record the delivery first.`);
         return;
       }
-      setNegative(null);
       // Same requestId on the next tap: if this save actually went through, the server
       // returns it instead of saving again.
       setError(e instanceof ApiError ? e.message : "Could not save. Check your connection and tap Save again.");
@@ -714,33 +706,11 @@ function Review({
       </ActionDock>
 
       <ConfirmDialog
-        open={negative !== null}
-        title="Not enough stock recorded"
-        confirmLabel="Save anyway"
-        busy={saving}
-        onConfirm={() => save(true, true)}
-        onCancel={() => setNegative(null)}
-      >
-        <p>This sale would take these below 0:</p>
-        <ul className="mt-2 flex flex-col gap-1">
-          {(negative ?? []).map((p) => (
-            <li key={p.product_id} className="text-text">
-              <span className="font-bold">{p.name}</span>: {formatQty(p.stock)} → {formatQty(p.stock_after)}{" "}
-              {p.base_unit}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2">
-          Save anyway if the delivery hasn’t been recorded yet. Otherwise go back and check the quantities.
-        </p>
-      </ConfirmDialog>
-
-      <ConfirmDialog
         open={confirmPrices}
         title={`${differing.length} price${differing.length === 1 ? " differs" : "s differ"} from your products`}
         confirmLabel="Save with these prices"
         busy={saving}
-        onConfirm={() => save(false, true)}
+        onConfirm={() => save(true)}
         onCancel={() => setConfirmPrices(false)}
       >
         <ul className="flex flex-col gap-1">
@@ -808,7 +778,7 @@ function Done({ txn, mode, onAgain }: { txn: Transaction; mode: ScanMode; onAgai
             <div className="min-w-0">
               <b className="block text-base text-text">{item.product_name}</b>
               <small className="mt-1 block text-sm text-muted">
-                now {formatQty(item.stock_after)} {item.base_unit}
+                now {formatAvailableQty(item.stock_after)} {item.base_unit}
               </small>
             </div>
             <strong className="shrink-0 text-base text-text">

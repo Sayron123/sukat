@@ -11,7 +11,7 @@ import { PageHeader, headerIconClass } from "@/components/page-header";
 import { ScanButton } from "@/components/scan-button";
 import { Button, Card, Chip, Notice, Pager, SearchBox, StockBadge, buttonClass, isOutOfStock } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
-import { formatPeso, formatQty } from "@/lib/format";
+import { formatPeso, formatAvailableQty } from "@/lib/format";
 import {
   CATEGORIES,
   canEditProducts,
@@ -303,7 +303,7 @@ function StockRow({
       </div>
       <div className="min-w-[62px] shrink-0 text-right">
         <strong className={`block text-[26px] leading-none font-bold ${isOutOfStock(p.stock_qty) ? "text-red" : "text-text"}`}>
-          {formatQty(p.stock_qty)}
+          {formatAvailableQty(p.stock_qty)}
         </strong>
         <span className="text-[13px] text-muted">{p.base_unit} left</span>
       </div>
