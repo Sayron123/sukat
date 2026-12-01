@@ -154,6 +154,7 @@ export type ReviewLine = {
   item_text: string | null;
   product_id: string | null;
   product_name: string | null;
+  stock_qty: string | null;
   base_unit: string | null;
   suggested_new_name: string | null;
   is_new: boolean;

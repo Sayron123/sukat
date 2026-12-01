@@ -7,7 +7,7 @@ import { MascotMessage } from "@/components/mascot";
 import { PageHeader } from "@/components/page-header";
 import { Card, Loading, StockBadge, isOutOfStock } from "@/components/ui";
 import { api } from "@/lib/api-client";
-import { formatQty } from "@/lib/format";
+import { formatAvailableQty, formatQty } from "@/lib/format";
 import type { LowStockItem } from "@/lib/types";
 
 /** Products at or below their low-stock level, lowest stock first. */
@@ -53,7 +53,7 @@ export function LowStockList() {
                     <strong
                       className={`block text-2xl leading-none ${isOutOfStock(p.stock_qty) ? "text-red" : "text-text"}`}
                     >
-                      {formatQty(p.stock_qty)}
+                      {formatAvailableQty(p.stock_qty)}
                     </strong>
                     <span className="text-[13px] text-muted">{p.base_unit} left</span>
                   </div>
