@@ -41,6 +41,7 @@ def test_sale_uses_product_price_when_receipt_has_none(api, manager, storage, re
         ],
     )
     kg, box = scan["lines"]
+    assert kg["product_id"] == nails["id"] and Decimal(kg["stock_qty"]) == 0
     assert kg["unit_price_centavos"] == 8500 and kg["price_source"] == "product"
     assert kg["line_total_centavos"] == 25500
     # Price is per kg; one box is 25 kg.
