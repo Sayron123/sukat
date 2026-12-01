@@ -35,6 +35,7 @@ class Product(Base):
         Index("uq_products_store_id_lower_name", "store_id", func.lower(text("name")), unique=True),
         Index("ix_products_store_id_archived", "store_id", "archived"),
         CheckConstraint(f"category IN {sql_in_list(CATEGORIES)}", name="category"),
+        CheckConstraint("stock_qty >= 0", name="stock_nonnegative"),
         CheckConstraint("base_unit = lower(base_unit)", name="base_unit_lowercase"),
         CheckConstraint("price_centavos IS NULL OR price_centavos >= 0", name="price_not_negative"),
         CheckConstraint(

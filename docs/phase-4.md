@@ -31,9 +31,7 @@ Phase 4 adds **sales**: take a photo of a receipt, check it, save it, and stock 
 
 If a sale would take any product below 0, the API answers **409** with `"code": "negative_stock"` and the list of products (stock now, stock after). Nothing is saved.
 
-The phone shows the list. **Save anyway** sends the same request again with `"confirm": true` and the same `client_request_id`, which is safe because nothing was saved the first time.
-
-**Why allow it at all?** Stores sometimes sell before the delivery is recorded. Refusing would stop the sale; silently allowing it would hide a mistake. Asking is the middle ground, and the stock history shows the negative number until the delivery is entered.
+Review shows the available quantity for each short product. Staff can correct the receipt or record a missing delivery, then retry. Selling the last unit is allowed. Older clients sending `confirm: true` receive the same shortage response.
 
 **Rounding:** a line priced from the product uses **exact quantity × base price**, rounded once. 500 g of ₱85/kg nails is ₱42.50; rounding the per-gram price first (₱0.09) would make it ₱45.00.
 
@@ -57,7 +55,7 @@ In one database transaction:
 
 - A sale reduces stock (negative movements, correct totals).
 - The same `client_request_id` never reduces stock twice.
-- Negative stock needs `confirm` (and nothing is saved before it).
+- A shortage rejects the entire sale, including a confirmed retry.
 - A void restores stock exactly once, including 4 voids at the same moment.
 - A member can't void; a secretary can.
 - Tenant isolation: another store's product, sale, scan and void all give "not found".
@@ -79,7 +77,7 @@ Removing the negative-stock check or the void's row lock on purpose makes tests 
   - no "New" products;
   - a **"Price differs"** tag plus the usual price;
   - prices filled in from the product.
-- **Not enough stock** opens a confirm dialog listing the products. "Save anyway" saves.
+- **Not enough stock** lists the affected products and available quantities.
 - **Success** shows the sale total, with "View details".
 - **History** (`/transactions`) lists sales and stock-ins, with Sales / Stock in filters.
 - **Detail** (`/transactions/[id]`) shows the lines and totals, with a **Void** button for managers and secretaries behind a confirm step. A voided sale shows who voided it and when.

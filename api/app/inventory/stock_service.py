@@ -44,8 +44,7 @@ WRITER_ROLES = {Role.MANAGER, Role.SECRETARY}
 
 
 class NegativeStock(Conflict):
-    """A sale would take some stock below 0. The client shows the list and can resend
-    with confirm=true (same client_request_id: nothing was saved)."""
+    """A sale exceeds recorded stock. The client can correct the lines and retry."""
 
     code = "negative_stock"
 
@@ -165,7 +164,7 @@ def save_transaction(db: Session, current: CurrentMember, body: TransactionIn) -
 
     Sale rules: existing products only (checked by the schema); a line without a price
     uses the product's price for that unit; if any product's stock would go below 0,
-    NegativeStock is raised unless body.confirm is true.
+    NegativeStock is raised and nothing is saved.
 
     Assumes `body` passed schema validation (positive qty, one product choice per line).
     @raises AppError (NotFound/Conflict/Forbidden/Invalid/NegativeStock/ScanAlreadySaved)
@@ -223,7 +222,7 @@ def save_transaction(db: Session, current: CurrentMember, body: TransactionIn) -
             .execution_options(populate_existing=True)
         )
     }
-    stock_before = {pid: p.stock_qty for pid, p in locked.items()}
+    projected = {pid: p.stock_qty for pid, p in locked.items()}
 
     total = 0
     learned: set[str] = set()
@@ -243,7 +242,7 @@ def save_transaction(db: Session, current: CurrentMember, body: TransactionIn) -
         if qty_base <= 0:
             raise Invalid(f"Line {no}: quantity is too small for {product.base_unit}")
         change = sign * qty_base
-        new_stock = product.stock_qty + change
+        new_stock = projected[pid] + change
         if abs(new_stock) > MAX_STOCK:
             raise Invalid(f"Line {no}: stock would be out of range")
 
@@ -268,7 +267,7 @@ def save_transaction(db: Session, current: CurrentMember, body: TransactionIn) -
         )
         db.add(item)
         db.flush()  # item.id for the movement below
-        product.stock_qty = new_stock
+        projected[pid] = new_stock
         db.add(
             StockMovement(
                 store_id=sid,
@@ -284,25 +283,27 @@ def save_transaction(db: Session, current: CurrentMember, body: TransactionIn) -
         if can_learn and line.scan_line is not None and 0 <= line.scan_line < len(scan_lines):
             _learn_alias(db, sid, product, scan_lines[line.scan_line], learned)
 
-    if is_sale and not body.confirm:
-        short = [p for pid, p in locked.items() if p.stock_qty < 0]
+    if is_sale:
+        short = [p for pid, p in locked.items() if projected[pid] < 0]
         if short:
             raise NegativeStock(
-                "Some stock would go below 0. Check the quantities, or confirm to save anyway.",
+                "Not enough stock. Check the quantities or record the delivery first.",
                 extra={
                     "products": [
                         {
                             "product_id": str(p.id),
                             "name": p.name,
                             "base_unit": p.base_unit,
-                            "stock": str(stock_before[p.id]),
-                            "stock_after": str(p.stock_qty),
+                            "stock": str(p.stock_qty),
+                            "stock_after": str(projected[p.id]),
                         }
                         for p in sorted(short, key=lambda p: p.name.lower())
                     ]
                 },
             )
 
+    for pid, balance in projected.items():
+        locked[pid].stock_qty = balance
     txn.total_centavos = total
     if scan is not None:
         scan.status = "saved"
@@ -357,7 +358,7 @@ def save_transaction_once(db: Session, current: CurrentMember, body: Transaction
     except AppError:
         # Refused (e.g. negative_stock). Must come after the clause above, because
         # ScanAlreadySaved is an AppError too. Roll back now so the transaction row and
-        # product locks are released before the phone resends with confirm=true,
+        # product locks are released before a corrected sale is retried,
         # instead of whenever the request's session gets closed.
         db.rollback()
         raise
@@ -477,8 +478,7 @@ def void_transaction(db: Session, current: CurrentMember, transaction_id: UUID) 
     status becomes "voided" (with who and when), and every stock movement it made gets
     a reversing movement (a sale's stock comes back; a stock-in's goes out again).
 
-    Stock may go below 0 when voiding a stock-in whose items were already sold; that is
-    the true count, so it isn't blocked.
+    A delivery can be reversed only when enough stock remains.
 
     Assumes the caller checked the role (manager/secretary).
     @raises NotFound (also for another store's transaction), AlreadyVoided
@@ -521,6 +521,8 @@ def void_transaction(db: Session, current: CurrentMember, transaction_id: UUID) 
     for m in sorted(movements, key=lambda m: (m.product_id, m.id)):
         product = products[m.product_id]
         new_stock = product.stock_qty - m.qty_change
+        if m.qty_change > 0 and new_stock < 0:
+            raise Conflict(f'Cannot void this delivery: insufficient stock for "{product.name}".')
         if abs(new_stock) > MAX_STOCK:
             raise Invalid(f'Voiding would put "{product.name}" stock out of range')
         product.stock_qty = new_stock
