@@ -122,6 +122,11 @@ class ProductPage(BaseModel):
     pages: int
 
 
+class ProductCounts(BaseModel):
+    no_price: int
+    out_of_stock: int
+
+
 class CatalogItemOut(BaseModel):
     key: str
     name: str
