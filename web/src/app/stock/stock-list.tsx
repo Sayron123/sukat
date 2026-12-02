@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { ActionDock } from "@/components/action-dock";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -19,6 +19,7 @@ import {
   type Me,
   type Product,
   type ProductArchiveResult,
+  type ProductCounts,
   type ProductDeleteResult,
   type ProductPage,
 } from "@/lib/types";
@@ -32,7 +33,8 @@ export function StockList() {
   const [debounced, setDebounced] = useState("");
   const [category, setCategory] = useState<Category | null>(null);
   const [noPrice, setNoPrice] = useState(false);
-  const [missing, setMissing] = useState(0);
+  const [outOfStock, setOutOfStock] = useState(false);
+  const [counts, setCounts] = useState<ProductCounts | null>(null);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<ProductPage | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,6 +60,7 @@ export function StockList() {
     if (debounced) params.set("q", debounced);
     if (category) params.set("category", category);
     if (noPrice) params.set("no_price", "true");
+    if (outOfStock) params.set("out_of_stock", "true");
     let stale = false; // ignore answers to older searches that arrive late
     api<ProductPage>(`products?${params}`)
       .then((res) => {
@@ -71,23 +74,22 @@ export function StockList() {
     return () => {
       stale = true;
     };
-  }, [debounced, category, noPrice, page, reload]);
+  }, [debounced, category, noPrice, outOfStock, page, reload]);
 
   const canEdit = canEditProducts(me?.role);
 
   useEffect(() => {
-    if (!canEdit) return;
     let stale = false;
-    api<ProductPage>("products?no_price=true").then(
-      (res) => !stale && setMissing(res.total),
+    api<ProductCounts>("products/counts").then(
+      (res) => !stale && setCounts(res),
       () => {},
     );
     return () => {
       stale = true;
     };
-  }, [canEdit, reload]);
+  }, [reload]);
   const canDelete = me?.role === "manager";
-  const filtering = debounced !== "" || category !== null || noPrice;
+  const filtering = debounced !== "" || category !== null || noPrice || outOfStock;
   const allSelected = selected !== null && data !== null && data.total > 0 && selected.size >= data.total;
 
   function toggle(id: string) {
@@ -108,6 +110,7 @@ export function StockList() {
     if (debounced) params.set("q", debounced);
     if (category) params.set("category", category);
     if (noPrice) params.set("no_price", "true");
+    if (outOfStock) params.set("out_of_stock", "true");
     try {
       setSelected(new Set(await api<string[]>(`products/ids?${params}`)));
       setError(null);
@@ -216,24 +219,33 @@ export function StockList() {
           ))}
         </div>
 
-        <div className="mb-[22px] flex flex-wrap items-center gap-2">
+        <div className="-mx-5 mb-[22px] flex items-center gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
           <ArchivedPill
             ids={done && "archived" in done ? done.archived : []}
             busy={busy}
             onUndo={undoArchive}
           />
-          {canEdit && (missing > 0 || noPrice) && (
-            <button
-              type="button"
-              aria-pressed={noPrice}
+          {canEdit && (noPrice || (counts?.no_price ?? 0) > 0) && (
+            <FilterPill
+              on={noPrice}
+              colors={
+                noPrice
+                  ? "border-amber-text bg-amber-text text-amber-soft"
+                  : "border-amber-edge bg-amber-soft text-amber-text"
+              }
               onClick={() => (setNoPrice(!noPrice), setPage(1))}
-              className={`${pillClass} ${
-                noPrice ? "border-amber-text bg-amber-text text-amber-soft" : "border-amber-edge bg-amber-soft text-amber-text"
-              }`}
             >
-              <Icon name={noPrice ? "close" : "alert"} size={16} />
-              No price · {missing}
-            </button>
+              No price · {counts?.no_price ?? 0}
+            </FilterPill>
+          )}
+          {(outOfStock || (counts?.out_of_stock ?? 0) > 0) && (
+            <FilterPill
+              on={outOfStock}
+              colors={outOfStock ? "border-red-fill bg-red-fill text-white" : "border-red-edge bg-red-soft text-red"}
+              onClick={() => (setOutOfStock(!outOfStock), setPage(1))}
+            >
+              Out of stock · {counts?.out_of_stock ?? 0}
+            </FilterPill>
           )}
         </div>
       </div>
@@ -466,12 +478,32 @@ function DeleteResult({
   );
 }
 
+function FilterPill({
+  on,
+  colors,
+  onClick,
+  children,
+}: {
+  on: boolean;
+  colors: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick} className={`${pillClass} ${colors}`}>
+      <Icon name={on ? "close" : "alert"} size={16} />
+      {children}
+    </button>
+  );
+}
+
 function ArchivedPill({ ids, busy, onUndo }: { ids: string[]; busy: boolean; onUndo: (ids: string[]) => void }) {
   if (ids.length === 0)
     return (
       <Link href="/stock/archived" className={`${pillClass} border-line bg-surface text-text hover:bg-border/40`}>
         <Icon name="box" size={16} />
         Archived
+        <Icon name="chevron" size={14} className="-mr-1 text-muted" />
       </Link>
     );
   return (
