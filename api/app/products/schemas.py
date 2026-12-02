@@ -107,6 +107,7 @@ class ProductOut(BaseModel):
     low_stock_level: Decimal | None
     is_low_stock: bool
     archived: bool
+    deletable: bool
     aliases: list[str]
     conversions: list[ConversionOut]
     created_at: datetime
@@ -138,7 +139,7 @@ class ImportIn(BaseModel):
     keys: list[str] = Field(min_length=1, max_length=500)
 
 
-class ProductDeleteIn(BaseModel):
+class ProductIdsIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     ids: list[UUID] = Field(min_length=1, max_length=MAX_BULK_DELETE)
@@ -147,6 +148,11 @@ class ProductDeleteIn(BaseModel):
 class ProductDeleteOut(BaseModel):
     deleted: int
     kept: list[str]
+    kept_ids: list[UUID]
+
+
+class ProductArchiveOut(BaseModel):
+    ids: list[UUID]
 
 
 class SkippedItem(BaseModel):
