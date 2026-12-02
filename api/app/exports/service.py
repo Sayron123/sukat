@@ -94,7 +94,7 @@ def products_csv(db: Session, store_id: UUID) -> str:
 
     products = db.scalars(
         select(Product)
-        .where(Product.store_id == store_id)
+        .where(Product.store_id == store_id, Product.deleted_at.is_(None))
         .order_by(Product.name, Product.id)
         .execution_options(yield_per=_BATCH)
     )

@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
-from app.products.constants import MAX_BULK_DELETE, Category
+from app.products.constants import LOW_STOCK_DEFAULT, MAX_BULK_DELETE, Category
 from app.products.units import normalize_unit
 
 
@@ -57,7 +57,7 @@ class ProductCreate(BaseModel):
     category: Category
     base_unit: Unit
     price_centavos: PriceCentavos | None = None
-    low_stock_level: Qty | None = None
+    low_stock_level: Qty | None = LOW_STOCK_DEFAULT
     aliases: list[Alias] = Field(default_factory=list, max_length=20)
     conversions: list[ConversionIn] = Field(default_factory=list, max_length=10)
 
@@ -107,7 +107,6 @@ class ProductOut(BaseModel):
     low_stock_level: Decimal | None
     is_low_stock: bool
     archived: bool
-    deletable: bool
     aliases: list[str]
     conversions: list[ConversionOut]
     created_at: datetime
@@ -152,8 +151,6 @@ class ProductIdsIn(BaseModel):
 
 class ProductDeleteOut(BaseModel):
     deleted: int
-    kept: list[str]
-    kept_ids: list[UUID]
 
 
 class ProductArchiveOut(BaseModel):

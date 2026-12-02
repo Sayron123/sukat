@@ -5,7 +5,6 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
-from sqlalchemy.orm import Session
 
 from app.auth.deps import CurrentMember, CurrentMemberDep, DbSession, require_role
 from app.products import service
@@ -34,7 +33,7 @@ Writer = Annotated[CurrentMember, Depends(require_role(Role.MANAGER, Role.SECRET
 Manager = Annotated[CurrentMember, Depends(require_role(Role.MANAGER))]
 
 
-def product_out(p: Product, deletable: bool) -> ProductOut:
+def product_out(p: Product) -> ProductOut:
     return ProductOut(
         id=p.id,
         name=p.name,
@@ -45,16 +44,11 @@ def product_out(p: Product, deletable: bool) -> ProductOut:
         low_stock_level=p.low_stock_level,
         is_low_stock=p.low_stock_level is not None and p.stock_qty <= p.low_stock_level,
         archived=p.archived,
-        deletable=deletable,
         aliases=[a.alias for a in p.aliases],
         conversions=[ConversionOut(from_unit=c.from_unit, factor=c.factor) for c in p.conversions],
         created_at=p.created_at,
         updated_at=p.updated_at,
     )
-
-
-def _with_deletable(db: Session, store_id: UUID, p: Product) -> ProductOut:
-    return product_out(p, p.id not in service.used_ids(db, store_id, {p.id}))
 
 
 @router.get("/products", response_model=ProductPage)
@@ -83,9 +77,8 @@ def list_products(
         out_of_stock=out_of_stock,
     )
     rows, total = service.search_products(db, current.store_id, search)
-    used = service.used_ids(db, current.store_id, {p.id for p in rows})
     return ProductPage(
-        items=[product_out(p, p.id not in used) for p in rows],
+        items=[product_out(p) for p in rows],
         total=total,
         page=page,
         page_size=PAGE_SIZE,
@@ -95,7 +88,7 @@ def list_products(
 
 @router.post("/products", response_model=ProductOut, status_code=status.HTTP_201_CREATED)
 def create_product(body: ProductCreate, current: Writer, db: DbSession) -> ProductOut:
-    return product_out(service.create_product(db, current.store_id, body), True)
+    return product_out(service.create_product(db, current.store_id, body))
 
 
 # Declared before /products/{product_id} so "catalog" isn't read as a product id.
@@ -130,18 +123,19 @@ def list_product_ids(
     db: DbSession,
     q: Annotated[str | None, Query(max_length=80)] = None,
     category: Category | None = None,
+    archived: bool = False,
     no_price: bool = False,
     out_of_stock: bool = False,
 ) -> list[UUID]:
-    search = service.ProductSearch(q, category, no_price=no_price, out_of_stock=out_of_stock)
+    search = service.ProductSearch(
+        q, category, archived=archived, no_price=no_price, out_of_stock=out_of_stock
+    )
     return service.matching_ids(db, current.store_id, search)
 
 
 @router.get("/products/{product_id}", response_model=ProductOut)
 def get_product(product_id: UUID, current: CurrentMemberDep, db: DbSession) -> ProductOut:
-    return _with_deletable(
-        db, current.store_id, service.get_product(db, current.store_id, product_id)
-    )
+    return product_out(service.get_product(db, current.store_id, product_id))
 
 
 @router.patch("/products/{product_id}", response_model=ProductOut)
@@ -150,20 +144,20 @@ def update_product(
 ) -> ProductOut:
     """Change product details (not stock_qty: that changes only through stock movements)."""
     product = service.update_product(db, current.store_id, product_id, body)
-    return _with_deletable(db, current.store_id, product)
+    return product_out(product)
 
 
 @router.post("/products/{product_id}/archive", response_model=ProductOut)
 def archive_product(product_id: UUID, current: Writer, db: DbSession) -> ProductOut:
     """Hide a product from the normal list. Nothing is deleted, so past sales stay valid."""
     product = service.set_archived(db, current.store_id, product_id, True)
-    return _with_deletable(db, current.store_id, product)
+    return product_out(product)
 
 
 @router.post("/products/{product_id}/unarchive", response_model=ProductOut)
 def unarchive_product(product_id: UUID, current: Writer, db: DbSession) -> ProductOut:
     product = service.set_archived(db, current.store_id, product_id, False)
-    return _with_deletable(db, current.store_id, product)
+    return product_out(product)
 
 
 @router.delete("/products/{product_id}", status_code=status.HTTP_204_NO_CONTENT)

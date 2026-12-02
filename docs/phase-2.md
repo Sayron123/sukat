@@ -39,16 +39,16 @@ Phase 2 adds **products**: what a store sells, in which units, and the names sta
 
 | Endpoint | Who | What it does |
 |---|---|---|
-| `GET /products` | everyone | List, 20 per page. `q` searches name and aliases, `category`, `low_stock`, `include_archived`, `archived` (only archived ones), `no_price` (only products without a price), `out_of_stock` (only products with no stock left), `page`. Each product says if it is `deletable` (no sales or stock history). |
+| `GET /products` | everyone | List, 20 per page. `q` searches name and aliases, `category`, `low_stock`, `include_archived`, `archived` (only archived ones), `no_price` (only products without a price), `out_of_stock` (only products with no stock left), `page`. |
 | `GET /products/{id}` | everyone | One product. |
-| `POST /products` | manager, secretary | Create. |
+| `POST /products` | manager, secretary | Create. The low stock alert starts at 1 unless `low_stock_level` is sent (`null` turns it off). Products made by a scan or the starter import start at 1 too. |
 | `PATCH /products/{id}` | manager, secretary | Change only the fields you send. Sending `aliases` or `conversions` replaces the whole list. |
 | `POST /products/{id}/archive` / `unarchive` | manager, secretary | Hide / show again. |
-| `DELETE /products/{id}` | manager | Delete a product with no sales or stock history. Otherwise 409. |
-| `POST /products/bulk-delete` | manager | Delete up to 2000 products by id. Products with history are kept and named in the answer (`kept`, `kept_ids`). |
+| `DELETE /products/{id}` | manager | Delete a product. One with no sales or stock history is removed. One with history is marked deleted (`deleted_at`): hidden from every list and search, its name and aliases free to use again, its past sales and stock history still shown under its name. 404 afterwards. |
+| `POST /products/bulk-delete` | manager | Delete up to 2000 products by id, the same way. Answers `deleted` (how many). |
 | `POST /products/bulk-archive` / `bulk-unarchive` | manager, secretary | Archive or unarchive up to 2000 products by id. Answers with the `ids` it changed, so the app can undo exactly those. |
 | `GET /products/counts` | everyone | How many active products have no price (`no_price`) and no stock left (`out_of_stock`), for the Stock pills. |
-| `GET /products/ids` | manager, secretary | Ids matching `q`, `category`, `no_price` and `out_of_stock`, for Select all (up to 2000). |
+| `GET /products/ids` | manager, secretary | Ids matching `q`, `category`, `archived`, `no_price` and `out_of_stock`, for Select all and Delete all (up to 2000). |
 | `GET /products/catalog` | everyone | Starter items, each marked `already_in_store`. |
 | `POST /products/import` | manager, secretary | Copy chosen starter items into the store. |
 

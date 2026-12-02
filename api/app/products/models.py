@@ -5,6 +5,7 @@ from uuid import UUID
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
@@ -32,7 +33,13 @@ class Product(Base):
         # guarantees an alias belongs to a product of the SAME store.
         UniqueConstraint("id", "store_id"),
         # No two products in one store with the same name (ignoring upper/lower case).
-        Index("uq_products_store_id_lower_name", "store_id", func.lower(text("name")), unique=True),
+        Index(
+            "uq_products_store_id_lower_name",
+            "store_id",
+            func.lower(text("name")),
+            unique=True,
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
         Index("ix_products_store_id_archived", "store_id", "archived"),
         CheckConstraint(f"category IN {sql_in_list(CATEGORIES)}", name="category"),
         CheckConstraint("stock_qty >= 0", name="stock_nonnegative"),
@@ -56,6 +63,7 @@ class Product(Base):
     stock_qty: Mapped[Decimal] = mapped_column(Qty, nullable=False, server_default="0")
     low_stock_level: Mapped[Decimal | None] = mapped_column(Qty, nullable=True)
     archived: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = created_at_col()
     updated_at: Mapped[datetime] = updated_at_col()
 
