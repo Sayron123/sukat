@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { ActionDock } from "@/components/action-dock";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Icon } from "@/components/icons";
-import { Mascot, MascotMessage } from "@/components/mascot";
+import { MascotMessage } from "@/components/mascot";
 import { PageHeader, headerIconClass } from "@/components/page-header";
 import { ScanButton } from "@/components/scan-button";
 import { Button, Card, Chip, Notice, Pager, SearchBox, StockBadge, buttonClass, isOutOfStock } from "@/components/ui";
@@ -31,6 +31,8 @@ export function StockList() {
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const [category, setCategory] = useState<Category | null>(null);
+  const [noPrice, setNoPrice] = useState(false);
+  const [missing, setMissing] = useState(0);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<ProductPage | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +57,7 @@ export function StockList() {
     const params = new URLSearchParams({ page: String(page) });
     if (debounced) params.set("q", debounced);
     if (category) params.set("category", category);
+    if (noPrice) params.set("no_price", "true");
     let stale = false; // ignore answers to older searches that arrive late
     api<ProductPage>(`products?${params}`)
       .then((res) => {
@@ -68,11 +71,23 @@ export function StockList() {
     return () => {
       stale = true;
     };
-  }, [debounced, category, page, reload]);
+  }, [debounced, category, noPrice, page, reload]);
 
   const canEdit = canEditProducts(me?.role);
+
+  useEffect(() => {
+    if (!canEdit) return;
+    let stale = false;
+    api<ProductPage>("products?no_price=true").then(
+      (res) => !stale && setMissing(res.total),
+      () => {},
+    );
+    return () => {
+      stale = true;
+    };
+  }, [canEdit, reload]);
   const canDelete = me?.role === "manager";
-  const filtering = debounced !== "" || category !== null;
+  const filtering = debounced !== "" || category !== null || noPrice;
   const allSelected = selected !== null && data !== null && data.total > 0 && selected.size >= data.total;
 
   function toggle(id: string) {
@@ -92,6 +107,7 @@ export function StockList() {
     const params = new URLSearchParams();
     if (debounced) params.set("q", debounced);
     if (category) params.set("category", category);
+    if (noPrice) params.set("no_price", "true");
     try {
       setSelected(new Set(await api<string[]>(`products/ids?${params}`)));
       setError(null);
@@ -186,7 +202,7 @@ export function StockList() {
         />
 
         <div
-          className="-mx-5 mt-4 mb-[22px] flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]"
+          className="-mx-5 mt-4 mb-3 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]"
           role="group"
           aria-label="Category"
         >
@@ -199,23 +215,31 @@ export function StockList() {
             </Chip>
           ))}
         </div>
+
+        <div className="mb-[22px] flex flex-wrap items-center gap-2">
+          <ArchivedPill
+            ids={done && "archived" in done ? done.archived : []}
+            busy={busy}
+            onUndo={undoArchive}
+          />
+          {canEdit && (missing > 0 || noPrice) && (
+            <button
+              type="button"
+              aria-pressed={noPrice}
+              onClick={() => (setNoPrice(!noPrice), setPage(1))}
+              className={`${pillClass} ${
+                noPrice ? "border-amber bg-amber text-white" : "border-amber-edge bg-amber-soft text-amber-text"
+              }`}
+            >
+              <Icon name={noPrice ? "close" : "alert"} size={16} />
+              No price · {missing}
+            </button>
+          )}
+        </div>
       </div>
 
-      {done &&
-        ("deleted" in done ? (
-          <DeleteResult result={done.deleted} busy={busy} onArchive={canEdit ? archive : undefined} />
-        ) : (
-          <ArchiveResult ids={done.archived} busy={busy} onUndo={undoArchive} />
-        ))}
-
-      {canEdit && !selected && data?.items.some((p) => p.price_centavos === null) && (
-        <div className="mb-3 flex items-center gap-2.5 rounded-card border border-amber-edge bg-amber-soft px-3 py-2.5">
-          <Mascot emote="thinking" size={48} alt="" />
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-text">Some products have no price yet</p>
-            <p className="text-[13px] text-amber-text">Add prices so your sales totals are right.</p>
-          </div>
-        </div>
+      {done && "deleted" in done && (
+        <DeleteResult result={done.deleted} busy={busy} onArchive={canEdit ? archive : undefined} />
       )}
 
       {error && (
@@ -400,6 +424,9 @@ function count(n: number) {
   return `${n} ${n === 1 ? "item" : "items"}`;
 }
 
+const pillClass =
+  "inline-flex h-9 shrink-0 items-center gap-1.5 overflow-hidden rounded-button border px-3 text-[13px] font-bold";
+
 const noticeButtonClass =
   "mt-2 inline-flex h-10 items-center gap-1.5 rounded-button border border-line bg-background px-3 text-sm font-bold text-text hover:bg-border/40 disabled:opacity-45";
 
@@ -439,22 +466,29 @@ function DeleteResult({
   );
 }
 
-function ArchiveResult({ ids, busy, onUndo }: { ids: string[]; busy: boolean; onUndo: (ids: string[]) => void }) {
-  return (
-    <Notice icon="box" title={`Archived ${count(ids.length)}`} className="mb-4">
-      Find them in{" "}
-      <Link href="/stock/archived" className="font-bold text-text underline">
-        Archived products
+function ArchivedPill({ ids, busy, onUndo }: { ids: string[]; busy: boolean; onUndo: (ids: string[]) => void }) {
+  if (ids.length === 0)
+    return (
+      <Link href="/stock/archived" className={`${pillClass} border-line bg-surface text-text hover:bg-border/40`}>
+        <Icon name="box" size={16} />
+        Archived
       </Link>
-      .
-      {ids.length > 0 && (
-        <span className="block">
-          <button type="button" disabled={busy} onClick={() => onUndo(ids)} className={noticeButtonClass}>
-            <Icon name="restore" size={18} />
-            Undo
-          </button>
-        </span>
-      )}
-    </Notice>
+    );
+  return (
+    <span className={`${pillClass} border-line bg-surface pr-0 text-text`}>
+      <Link href="/stock/archived" className="flex h-full items-center gap-1.5">
+        <Icon name="box" size={16} />
+        Archived {count(ids.length)}
+      </Link>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => onUndo(ids)}
+        className="flex h-full items-center gap-1 border-l border-line px-3 hover:bg-border/40 disabled:opacity-45"
+      >
+        <Icon name="restore" size={16} />
+        Undo
+      </button>
+    </span>
   );
 }
