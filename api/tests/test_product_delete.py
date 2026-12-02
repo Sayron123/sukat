@@ -49,12 +49,28 @@ def test_only_managers_can_delete(api, manager, role):
     other = _join(api, manager, "staff@example.com", role)
     assert api.delete(f"/products/{product['id']}", headers=other).status_code == 403
     assert _bulk(api, other, [product["id"]]).status_code == 403
-    assert api.get("/products/ids", headers=other).status_code == 403
     assert api.get(f"/products/{product['id']}", headers=manager).status_code == 200
+
+
+@pytest.mark.parametrize(("role", "code"), [("secretary", 200), ("member", 403)])
+def test_select_all_is_for_managers_and_secretaries(api, manager, role, code):
+    make_product(api, manager)
+    other = _join(api, manager, "staff@example.com", role)
+    assert api.get("/products/ids", headers=other).status_code == code
 
 
 def test_deleting_needs_sign_in(api):
     assert api.delete(f"/products/{uuid.uuid4()}").status_code == 401
+
+
+def test_deletable_is_false_once_a_product_has_history(api, manager):
+    product = make_product(api, manager)
+    assert product["deletable"] is True
+    assert api.get(f"/products/{product['id']}", headers=manager).json()["deletable"] is True
+    _stock_in(api, manager, product)
+    assert api.get(f"/products/{product['id']}", headers=manager).json()["deletable"] is False
+    listed = api.get("/products", headers=manager).json()["items"]
+    assert [p["deletable"] for p in listed] == [False]
 
 
 def test_a_product_with_history_cannot_be_deleted(api, manager):
@@ -71,7 +87,7 @@ def test_bulk_delete_keeps_products_with_history(api, manager):
     unused = [_product(api, manager, f"Item {i}")["id"] for i in range(3)]
     res = _bulk(api, manager, [*unused, used["id"], unused[0]])
     assert res.status_code == 200
-    assert res.json() == {"deleted": 3, "kept": ["Used Item"]}
+    assert res.json() == {"deleted": 3, "kept": ["Used Item"], "kept_ids": [used["id"]]}
     left = api.get("/products", headers=manager).json()["items"]
     assert [p["id"] for p in left] == [used["id"]]
 
@@ -80,7 +96,7 @@ def test_delete_cannot_reach_another_store(api, signup, manager):
     other = auth_header(signup(email="b@example.com", store_name="B")["access_token"])
     product = make_product(api, other)
     assert api.delete(f"/products/{product['id']}", headers=manager).status_code == 404
-    assert _bulk(api, manager, [product["id"]]).json() == {"deleted": 0, "kept": []}
+    assert _bulk(api, manager, [product["id"]]).json() == {"deleted": 0, "kept": [], "kept_ids": []}
     assert api.get(f"/products/{product['id']}", headers=other).status_code == 200
 
 

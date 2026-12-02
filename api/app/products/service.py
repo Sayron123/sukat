@@ -8,7 +8,7 @@ Raises AppError subclasses (see app.core.errors); never commits half a change.
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import Select, case, delete, exists, func, or_, select
+from sqlalchemy import Select, case, delete, exists, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -56,11 +56,14 @@ class ProductSearch:
     low_stock: bool = False
     include_archived: bool = False
     page: int = 1  # 1-based; the caller bounds it (huge offsets overflow Postgres bigint)
+    archived: bool = False
 
 
 def _matching(store_id: UUID, search: ProductSearch) -> tuple[Select[Product], list]:
     stmt: Select[Product] = select(Product).where(Product.store_id == store_id)
-    if not search.include_archived:
+    if search.archived:
+        stmt = stmt.where(Product.archived.is_(True))
+    elif not search.include_archived:
         stmt = stmt.where(Product.archived.is_(False))
     if search.category:
         stmt = stmt.where(Product.category == search.category)
@@ -276,6 +279,44 @@ def set_archived(db: Session, store_id: UUID, product_id: UUID, archived: bool) 
     return product
 
 
+def set_archived_many(
+    db: Session, store_id: UUID, product_ids: list[UUID], archived: bool
+) -> list[UUID]:
+    ids = db.scalars(
+        update(Product)
+        .where(
+            Product.store_id == store_id,
+            Product.id.in_(set(product_ids)),
+            Product.archived.is_(not archived),
+        )
+        .values(archived=archived)
+        .returning(Product.id)
+        .execution_options(synchronize_session=False)
+    ).all()
+    db.commit()
+    return sorted(ids)
+
+
+def used_ids(db: Session, store_id: UUID, product_ids: set[UUID]) -> set[UUID]:
+    if not product_ids:
+        return set()
+    moved = exists().where(
+        StockMovement.store_id == store_id, StockMovement.product_id == Product.id
+    )
+    in_txn = exists().where(
+        TransactionItem.store_id == store_id, TransactionItem.product_id == Product.id
+    )
+    return set(
+        db.scalars(
+            select(Product.id).where(
+                Product.store_id == store_id,
+                Product.id.in_(product_ids),
+                or_(moved, in_txn),
+            )
+        )
+    )
+
+
 def delete_products(db: Session, store_id: UUID, product_ids: list[UUID]) -> ProductDeleteOut:
     rows = db.execute(
         select(Product.id, Product.name)
@@ -284,19 +325,7 @@ def delete_products(db: Session, store_id: UUID, product_ids: list[UUID]) -> Pro
         .with_for_update()
     ).all()
     ids = {row.id for row in rows}
-    used = set(
-        db.scalars(
-            select(StockMovement.product_id).where(
-                StockMovement.store_id == store_id, StockMovement.product_id.in_(ids)
-            )
-        )
-    ) | set(
-        db.scalars(
-            select(TransactionItem.product_id).where(
-                TransactionItem.store_id == store_id, TransactionItem.product_id.in_(ids)
-            )
-        )
-    )
+    used = used_ids(db, store_id, ids)
     unused = ids - used
     try:
         if unused:
@@ -309,8 +338,10 @@ def delete_products(db: Session, store_id: UUID, product_ids: list[UUID]) -> Pro
     except IntegrityError:
         db.rollback()
         raise Conflict("Some of these products were just used. Please try again.") from None
-    kept = sorted((row.name for row in rows if row.id in used), key=str.lower)
-    return ProductDeleteOut(deleted=len(unused), kept=kept)
+    kept = sorted((row for row in rows if row.id in used), key=lambda row: row.name.lower())
+    return ProductDeleteOut(
+        deleted=len(unused), kept=[row.name for row in kept], kept_ids=[row.id for row in kept]
+    )
 
 
 def delete_product(db: Session, store_id: UUID, product_id: UUID) -> None:

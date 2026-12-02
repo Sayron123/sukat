@@ -39,14 +39,15 @@ Phase 2 adds **products**: what a store sells, in which units, and the names sta
 
 | Endpoint | Who | What it does |
 |---|---|---|
-| `GET /products` | everyone | List, 20 per page. `q` searches name and aliases, `category`, `low_stock`, `include_archived`, `page`. |
+| `GET /products` | everyone | List, 20 per page. `q` searches name and aliases, `category`, `low_stock`, `include_archived`, `archived` (only archived ones), `page`. Each product says if it is `deletable` (no sales or stock history). |
 | `GET /products/{id}` | everyone | One product. |
 | `POST /products` | manager, secretary | Create. |
 | `PATCH /products/{id}` | manager, secretary | Change only the fields you send. Sending `aliases` or `conversions` replaces the whole list. |
 | `POST /products/{id}/archive` / `unarchive` | manager, secretary | Hide / show again. |
 | `DELETE /products/{id}` | manager | Delete a product with no sales or stock history. Otherwise 409. |
-| `POST /products/bulk-delete` | manager | Delete up to 2000 products by id. Products with history are kept and named in the answer. |
-| `GET /products/ids` | manager | Ids matching `q` and `category`, for Select all (up to 2000). |
+| `POST /products/bulk-delete` | manager | Delete up to 2000 products by id. Products with history are kept and named in the answer (`kept`, `kept_ids`). |
+| `POST /products/bulk-archive` / `bulk-unarchive` | manager, secretary | Archive or unarchive up to 2000 products by id. Answers with the `ids` it changed, so the app can undo exactly those. |
+| `GET /products/ids` | manager, secretary | Ids matching `q` and `category`, for Select all (up to 2000). |
 | `GET /products/catalog` | everyone | Starter items, each marked `already_in_store`. |
 | `POST /products/import` | manager, secretary | Copy chosen starter items into the store. |
 
