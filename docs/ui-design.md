@@ -7,7 +7,7 @@ The web app now follows the Figma design ("Hardware Store Inventory App").
 **What**
 - `web/src/app/globals.css` — colors from the design and the mascot spec (`line` for input borders, `subtle` for hints, `dark` for the camera screen). Dark is the default theme; see **Mascot, theme and brand** below.
 - `web/src/components/icons.tsx` — the design's line icons (home, box, camera, receipt, …).
-- `web/src/components/ui.tsx` — Button (56px main button), outlined button, Field (bold label, 48px box, optional ₱ prefix / unit suffix / hint), Select, SearchBox, Chip (dark when selected), Badge (red / amber / green / grey), Card, Notice (grey info box), Avatar, Pager, Loading (walking Sukat).
+- `web/src/components/ui.tsx` — Button (56px main button), outlined button, Field (bold label, 48px box, optional ₱ prefix / unit suffix / hint), Select, SearchBox, Chip (dark when selected), Badge (red / amber / green / grey), Card, Notice (grey info box), Avatar, Pager, Loading (walking Sukat), Skeleton and Bar (grey pulsing blocks in the shape of the page, faded in after 0.3s like Loading).
 - `web/src/components/app-nav.tsx` — bottom tab bar: **Home, Stock, Ask Sukat, More**. Ask Sukat uses a one-color version of the small Sukat mark.
 - `web/src/components/page-header.tsx` — sticky header: small uppercase line, bold title, back arrow, right-side action.
 - `web/src/components/action-dock.tsx` — the main button fixed at the bottom of the screen ("Scan", "Save Product", …), above the tabs when the page has them.
@@ -76,7 +76,7 @@ The rules come from `docs/SUKAT_MASCOT_SPEC.md`. Where this file and the spec di
 | Sign in, Create an account, Set up your store | `wave` (animated) |
 | Ask Sukat welcome | `wave` (animated) |
 | Ask Sukat answering | `thinking` (animated) |
-| A page still loading (`Loading`) | `walk` (animated) with "Loading…", faded in after 0.3s so fast pages never flash it |
+| A page still loading (`Loading`) | `walk` (animated, 72px) with "Loading…", faded in after 0.3s so fast pages never flash it. Stock, History and a product page show a skeleton instead |
 | Scan reading the photo | `measure` (animated); `error` if it still can't be read |
 | Scan saved | `happy` (animated) |
 | Review: lines that need a double check | `confused` (animated) |
@@ -93,5 +93,6 @@ The rules come from `docs/SUKAT_MASCOT_SPEC.md`. Where this file and the spec di
 
 **Why**
 - Motion goes on moments that pass: a welcome, an answer on its way, a scan, a save, something to check. Screens that stay put (empty lists, offline, no permission) use the still emotes, so there's never more than one moving thing on screen.
+- Stock, History and a product page get a skeleton instead of the mascot: their header shows at once and grey blocks hold the place of the cards, so the page fills in where it will land instead of jumping in from the middle. Other screens are simple enough for the walking Sukat.
 - The logo switches with CSS (both files in the page, one hidden), the way the Next.js image docs show for themed images. Choosing the file in JavaScript would show the dark logo for a moment to light-mode users while the page loads.
 - The maskable icon is separate because Android crops it into its own shape. A rounded tile with clear corners would get a black ring.

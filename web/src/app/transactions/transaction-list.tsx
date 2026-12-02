@@ -13,6 +13,8 @@ import { formatPeso, formatTime } from "@/lib/format";
 import { TXN_BADGE, TXN_TITLE } from "@/lib/labels";
 import type { TransactionPage, TransactionSummary, TransactionType } from "@/lib/types";
 
+import { HistoryRowsSkeleton } from "./history-skeleton";
+
 const RANGES: { key: RangeKey; label: string }[] = [
   { key: "today", label: "Today" },
   { key: "week", label: "This week" },
@@ -149,7 +151,7 @@ export function TransactionList() {
       ) : rangeKey === "custom" && !rangeFor("custom", custom) ? (
         <p className="text-muted">Pick both dates.</p>
       ) : !data ? (
-        !error && <p className="text-muted">Loading…</p>
+        !error && <HistoryRowsSkeleton />
       ) : data.items.length === 0 ? (
         <Card>
           <MascotMessage emote="empty">Nothing saved in these dates.</MascotMessage>

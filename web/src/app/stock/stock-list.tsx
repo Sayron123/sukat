@@ -24,6 +24,8 @@ import {
 } from "@/lib/types";
 import { useLongPress } from "@/lib/use-long-press";
 
+import { StockRowsSkeleton } from "./stock-skeleton";
+
 export function StockList() {
   const [me, setMe] = useState<Me | null>(null);
   const [query, setQuery] = useState("");
@@ -245,7 +247,7 @@ export function StockList() {
       )}
 
       {!data ? (
-        <p className="text-muted">Loading…</p>
+        <StockRowsSkeleton />
       ) : data.items.length === 0 ? (
         <Card className="text-center">
           {filtering ? (

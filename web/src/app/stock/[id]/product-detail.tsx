@@ -7,11 +7,13 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Icon } from "@/components/icons";
 import { MascotMessage } from "@/components/mascot";
 import { PageHeader, headerIconClass } from "@/components/page-header";
-import { Badge, Card, GhostButton, Loading, Pager, StockBadge, isOutOfStock } from "@/components/ui";
+import { Badge, Card, GhostButton, Pager, StockBadge, isOutOfStock } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
 import { formatPeso, formatAvailableQty, formatQty, formatShortWhen, unitLabel } from "@/lib/format";
 import { KIND_TITLE } from "@/lib/labels";
 import { type Me, type MovementPage, type MovementRow, type Product, canEditProducts } from "@/lib/types";
+
+import { MovesSkeleton, ProductSkeleton } from "./product-skeleton";
 
 /** One product: stock, price, low-stock alert, and every stock change (newest first). */
 export function ProductDetail({ id }: { id: string }) {
@@ -62,7 +64,7 @@ export function ProductDetail({ id }: { id: string }) {
         <p className="text-red">{error}</p>
       </>
     );
-  if (!product) return <Loading />;
+  if (!product) return <ProductSkeleton />;
   const canEdit = canEditProducts(me?.role);
   const unit = unitLabel(product.base_unit);
   const inStock = Number(product.stock_qty) > 0;
@@ -158,7 +160,7 @@ export function ProductDetail({ id }: { id: string }) {
 
       <h2 className="mb-3 text-lg font-bold text-text">Stock history</h2>
       {history === null ? (
-        <p className="text-muted">Loading…</p>
+        <MovesSkeleton />
       ) : history === "error" ? (
         <p className="text-red">Could not load the history.</p>
       ) : history.items.length === 0 ? (

@@ -338,8 +338,21 @@ export function Pager({
 export function Loading({ text = "Loading…" }: { text?: string }) {
   return (
     <div role="status" className="flex animate-loading-in flex-col items-center pt-[18vh] text-center">
-      <SukatMascot motion="walk" size={96} alt="" />
+      <SukatMascot motion="walk" size={72} alt="" />
       <p className="mt-3 text-sm text-muted">{text}</p>
     </div>
   );
+}
+
+export function Skeleton({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <div role="status" className={`animate-loading-in ${className}`}>
+      <span className="sr-only">Loading…</span>
+      {children}
+    </div>
+  );
+}
+
+export function Bar({ className = "" }: { className?: string }) {
+  return <span aria-hidden className={`block rounded-md bg-border motion-safe:animate-pulse ${className}`} />;
 }
