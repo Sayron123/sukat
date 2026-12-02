@@ -153,6 +153,23 @@ def test_no_price_filter(api, manager):
     assert api.get("/products/ids?no_price=true", headers=manager).json() == [free["id"]]
 
 
+def test_out_of_stock_filter_and_counts(api, db, manager):
+    empty = make_product(api, manager, name="Empty", price_centavos=100)
+    full = make_product(api, manager, name="Full")
+    gone = make_product(api, manager, name="Gone")
+    db.execute(update(Product).where(Product.id == full["id"]).values(stock_qty=5))
+    db.commit()
+    api.post(f"/products/{gone['id']}/archive", headers=manager)
+    res = api.get("/products?out_of_stock=true", headers=manager).json()
+    assert [p["id"] for p in res["items"]] == [empty["id"]]
+    assert api.get("/products/ids?out_of_stock=true", headers=manager).json() == [empty["id"]]
+    assert api.get("/products/counts", headers=manager).json() == {"no_price": 1, "out_of_stock": 1}
+
+
+def test_counts_need_sign_in(api):
+    assert api.get("/products/counts").status_code == 401
+
+
 def test_catalog_lists_items_and_marks_imported(api, manager):
     catalog = api.get("/products/catalog", headers=manager).json()
     assert len(catalog) == len(load_catalog().items)

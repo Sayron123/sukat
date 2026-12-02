@@ -17,6 +17,7 @@ from app.products.schemas import (
     ImportIn,
     ImportOut,
     ProductArchiveOut,
+    ProductCounts,
     ProductCreate,
     ProductDeleteOut,
     ProductIdsIn,
@@ -66,12 +67,20 @@ def list_products(
     include_archived: bool = False,
     archived: bool = False,
     no_price: bool = False,
+    out_of_stock: bool = False,
     # Upper bound keeps OFFSET inside Postgres' bigint range (huge values crashed with 500).
     page: Annotated[int, Query(ge=1, le=10_000)] = 1,
 ) -> ProductPage:
     """This store's products, 20 per page. See service.search_products for matching rules."""
     search = service.ProductSearch(
-        q, category, low_stock, include_archived, page, archived, no_price=no_price
+        q,
+        category,
+        low_stock,
+        include_archived,
+        page,
+        archived,
+        no_price=no_price,
+        out_of_stock=out_of_stock,
     )
     rows, total = service.search_products(db, current.store_id, search)
     used = service.used_ids(db, current.store_id, {p.id for p in rows})
@@ -110,6 +119,11 @@ def get_catalog(current: CurrentMemberDep, db: DbSession) -> list[CatalogItemOut
     ]
 
 
+@router.get("/products/counts", response_model=ProductCounts)
+def product_counts(current: CurrentMemberDep, db: DbSession) -> ProductCounts:
+    return service.counts(db, current.store_id)
+
+
 @router.get("/products/ids", response_model=list[UUID])
 def list_product_ids(
     current: Writer,
@@ -117,8 +131,9 @@ def list_product_ids(
     q: Annotated[str | None, Query(max_length=80)] = None,
     category: Category | None = None,
     no_price: bool = False,
+    out_of_stock: bool = False,
 ) -> list[UUID]:
-    search = service.ProductSearch(q, category, no_price=no_price)
+    search = service.ProductSearch(q, category, no_price=no_price, out_of_stock=out_of_stock)
     return service.matching_ids(db, current.store_id, search)
 
 

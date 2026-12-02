@@ -21,6 +21,7 @@ from app.products.schemas import (
     ConversionIn,
     DroppedAlias,
     ImportOut,
+    ProductCounts,
     ProductCreate,
     ProductDeleteOut,
     ProductUpdate,
@@ -58,6 +59,7 @@ class ProductSearch:
     page: int = 1  # 1-based; the caller bounds it (huge offsets overflow Postgres bigint)
     archived: bool = False
     no_price: bool = False
+    out_of_stock: bool = False
 
 
 def _matching(store_id: UUID, search: ProductSearch) -> tuple[Select[Product], list]:
@@ -74,6 +76,8 @@ def _matching(store_id: UUID, search: ProductSearch) -> tuple[Select[Product], l
         )
     if search.no_price:
         stmt = stmt.where(Product.price_centavos.is_(None))
+    if search.out_of_stock:
+        stmt = stmt.where(Product.stock_qty <= 0)
 
     order = [func.lower(Product.name), Product.id]
     term = " ".join((search.q or "").split()).lower()
@@ -109,6 +113,16 @@ def search_products(
     offset = (search.page - 1) * PAGE_SIZE
     rows = db.scalars(stmt.order_by(*order).offset(offset).limit(PAGE_SIZE)).all()
     return list(rows), total
+
+
+def counts(db: Session, store_id: UUID) -> ProductCounts:
+    row = db.execute(
+        select(
+            func.count().filter(Product.price_centavos.is_(None)),
+            func.count().filter(Product.stock_qty <= 0),
+        ).where(Product.store_id == store_id, Product.archived.is_(False))
+    ).one()
+    return ProductCounts(no_price=row[0], out_of_stock=row[1])
 
 
 def matching_ids(db: Session, store_id: UUID, search: ProductSearch) -> list[UUID]:
