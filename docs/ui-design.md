@@ -7,7 +7,7 @@ The web app now follows the Figma design ("Hardware Store Inventory App").
 **What**
 - `web/src/app/globals.css` — colors from the design and the mascot spec (`line` for input borders, `subtle` for hints, `dark` for the camera screen). Dark is the default theme; see **Mascot, theme and brand** below.
 - `web/src/components/icons.tsx` — the design's line icons (home, box, camera, receipt, …).
-- `web/src/components/ui.tsx` — Button (56px main button), outlined button, Field (bold label, 48px box, optional ₱ prefix / unit suffix / hint), Select, SearchBox, Chip (dark when selected), Badge (red / amber / green / grey), Card, Notice (grey info box), Avatar, Pager, Loading.
+- `web/src/components/ui.tsx` — Button (56px main button), outlined button, Field (bold label, 48px box, optional ₱ prefix / unit suffix / hint), Select, SearchBox, Chip (dark when selected), Badge (red / amber / green / grey), Card, Notice (grey info box), Avatar, Pager, Loading (walking Sukat).
 - `web/src/components/app-nav.tsx` — bottom tab bar: **Home, Stock, Ask Sukat, More**. Ask Sukat uses a one-color version of the small Sukat mark.
 - `web/src/components/page-header.tsx` — sticky header: small uppercase line, bold title, back arrow, right-side action.
 - `web/src/components/action-dock.tsx` — the main button fixed at the bottom of the screen ("Scan", "Save Product", …), above the tabs when the page has them.
@@ -76,6 +76,7 @@ The rules come from `docs/SUKAT_MASCOT_SPEC.md`. Where this file and the spec di
 | Sign in, Create an account, Set up your store | `wave` (animated) |
 | Ask Sukat welcome | `wave` (animated) |
 | Ask Sukat answering | `thinking` (animated) |
+| A page still loading (`Loading`) | `walk` (animated) with "Loading…", faded in after 0.3s so fast pages never flash it |
 | Scan reading the photo | `measure` (animated); `error` if it still can't be read |
 | Scan saved | `happy` (animated) |
 | Review: lines that need a double check | `confused` (animated) |

@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { Icon, type IconName } from "./icons";
 import { Mascot, type Emote } from "./mascot";
+import { SukatMascot } from "./sukat-mascot";
 
 /** White card with a light border (product rows, review lines, lists). */
 export function Card({
@@ -335,5 +336,10 @@ export function Pager({
 }
 
 export function Loading({ text = "Loading…" }: { text?: string }) {
-  return <p className="pt-8 text-muted">{text}</p>;
+  return (
+    <div role="status" className="flex animate-loading-in flex-col items-center pt-[18vh] text-center">
+      <SukatMascot motion="walk" size={96} alt="" />
+      <p className="mt-3 text-sm text-muted">{text}</p>
+    </div>
+  );
 }

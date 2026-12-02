@@ -43,6 +43,7 @@
   --animate-pop-in: pop-in 180ms ease-out;
   --animate-sukat-sweep: sukat-sweep 2.4s ease-in-out infinite alternate;
   --animate-sukat-progress: sukat-progress 1.6s ease-in-out infinite;
+  --animate-loading-in: loading-in 200ms ease-out 300ms both;
 
   @keyframes sukat-sweep {
     from {
@@ -58,6 +59,11 @@
     }
     to {
       transform: translateX(250%);
+    }
+  }
+  @keyframes loading-in {
+    from {
+      opacity: 0;
     }
   }
   @keyframes pop-in {
