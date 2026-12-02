@@ -27,7 +27,9 @@ export function ProductForm({ product }: { product?: Product }) {
   const [category, setCategory] = useState<string>(product?.category ?? "Others");
   const [baseUnit, setBaseUnit] = useState(product?.base_unit ?? "pc");
   const [price, setPrice] = useState(centavosToInput(product?.price_centavos ?? null));
-  const [lowStock, setLowStock] = useState(product?.low_stock_level ? formatQty(product.low_stock_level) : "");
+  const [lowStock, setLowStock] = useState(
+    product ? (product.low_stock_level ? formatQty(product.low_stock_level) : "") : "1",
+  );
   const [aliases, setAliases] = useState((product?.aliases ?? []).join(", "));
   const [convs, setConvs] = useState<ConvRow[]>(
     (product?.conversions ?? []).map((c) => ({ from_unit: c.from_unit, factor: formatQty(c.factor) })),
@@ -90,7 +92,7 @@ export function ProductForm({ product }: { product?: Product }) {
       />
 
       {product?.archived && (
-        <Notice icon="box" title="This product is archived" className="mb-5">
+        <Notice icon="archive" title="This product is archived" className="mb-5">
           It is hidden from the stock list. Unarchive it from its product page to use it again.
         </Notice>
       )}
@@ -128,6 +130,7 @@ export function ProductForm({ product }: { product?: Product }) {
           id="price"
           label={`Selling price per ${unitLabel(baseUnit) || "unit"}`}
           prefix="₱"
+          suffix={baseUnit ? `/${unitLabel(baseUnit)}` : undefined}
           inputMode="decimal"
           placeholder="No price"
           value={price}
