@@ -215,13 +215,19 @@ export function ProductDetail({ id }: { id: string }) {
       <ConfirmDialog
         open={confirming === "blocked"}
         title={`${product.name} can't be deleted`}
-        confirmLabel="Archive"
+        confirmLabel={product.archived ? "OK" : "Archive"}
         busy={busy}
-        onConfirm={() => setArchived(true)}
+        onConfirm={() => (product.archived ? setConfirming(null) : setArchived(true))}
         onCancel={() => setConfirming(null)}
       >
-        It has sales or stock history, and deleting it would break your past reports. Archive it instead to
-        hide it. You can unarchive it any time.{stockNote}
+        {product.archived ? (
+          "It has sales or stock history, and deleting it would break your past reports. It stays archived, hidden from Stock and scans."
+        ) : (
+          <>
+            It has sales or stock history, and deleting it would break your past reports. Archive it instead to
+            hide it. You can unarchive it any time.{stockNote}
+          </>
+        )}
       </ConfirmDialog>
 
       <ConfirmDialog
