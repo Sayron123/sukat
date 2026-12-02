@@ -1,17 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { ActionDock } from "@/components/action-dock";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Icon } from "@/components/icons";
-import { Mascot, MascotMessage } from "@/components/mascot";
+import { MascotMessage } from "@/components/mascot";
 import { PageHeader, headerIconClass } from "@/components/page-header";
 import { ScanButton } from "@/components/scan-button";
 import { Button, Card, Chip, Notice, Pager, SearchBox, StockBadge, buttonClass, isOutOfStock } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
-import { formatPeso, formatAvailableQty } from "@/lib/format";
+import { formatPeso, formatAvailableQty, unitLabel } from "@/lib/format";
 import {
   CATEGORIES,
   canEditProducts,
@@ -19,6 +19,7 @@ import {
   type Me,
   type Product,
   type ProductArchiveResult,
+  type ProductCounts,
   type ProductDeleteResult,
   type ProductPage,
 } from "@/lib/types";
@@ -31,6 +32,9 @@ export function StockList() {
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const [category, setCategory] = useState<Category | null>(null);
+  const [noPrice, setNoPrice] = useState(false);
+  const [outOfStock, setOutOfStock] = useState(false);
+  const [counts, setCounts] = useState<ProductCounts | null>(null);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<ProductPage | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +59,8 @@ export function StockList() {
     const params = new URLSearchParams({ page: String(page) });
     if (debounced) params.set("q", debounced);
     if (category) params.set("category", category);
+    if (noPrice) params.set("no_price", "true");
+    if (outOfStock) params.set("out_of_stock", "true");
     let stale = false; // ignore answers to older searches that arrive late
     api<ProductPage>(`products?${params}`)
       .then((res) => {
@@ -68,11 +74,22 @@ export function StockList() {
     return () => {
       stale = true;
     };
-  }, [debounced, category, page, reload]);
+  }, [debounced, category, noPrice, outOfStock, page, reload]);
 
   const canEdit = canEditProducts(me?.role);
+
+  useEffect(() => {
+    let stale = false;
+    api<ProductCounts>("products/counts").then(
+      (res) => !stale && setCounts(res),
+      () => {},
+    );
+    return () => {
+      stale = true;
+    };
+  }, [reload]);
   const canDelete = me?.role === "manager";
-  const filtering = debounced !== "" || category !== null;
+  const filtering = debounced !== "" || category !== null || noPrice || outOfStock;
   const allSelected = selected !== null && data !== null && data.total > 0 && selected.size >= data.total;
 
   function toggle(id: string) {
@@ -92,6 +109,8 @@ export function StockList() {
     const params = new URLSearchParams();
     if (debounced) params.set("q", debounced);
     if (category) params.set("category", category);
+    if (noPrice) params.set("no_price", "true");
+    if (outOfStock) params.set("out_of_stock", "true");
     try {
       setSelected(new Set(await api<string[]>(`products/ids?${params}`)));
       setError(null);
@@ -186,7 +205,7 @@ export function StockList() {
         />
 
         <div
-          className="-mx-5 mt-4 mb-[22px] flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]"
+          className="-mx-5 mt-4 mb-3 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]"
           role="group"
           aria-label="Category"
         >
@@ -199,23 +218,40 @@ export function StockList() {
             </Chip>
           ))}
         </div>
+
+        <div className="-mx-5 mb-[22px] flex items-center gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
+          <ArchivedPill
+            ids={done && "archived" in done ? done.archived : []}
+            busy={busy}
+            onUndo={undoArchive}
+          />
+          {canEdit && (noPrice || (counts?.no_price ?? 0) > 0) && (
+            <FilterPill
+              on={noPrice}
+              colors={
+                noPrice
+                  ? "border-amber-text bg-amber-text text-amber-soft"
+                  : "border-amber-edge bg-amber-soft text-amber-text"
+              }
+              onClick={() => (setNoPrice(!noPrice), setPage(1))}
+            >
+              No price · {counts?.no_price ?? 0}
+            </FilterPill>
+          )}
+          {(outOfStock || (counts?.out_of_stock ?? 0) > 0) && (
+            <FilterPill
+              on={outOfStock}
+              colors={outOfStock ? "border-red-fill bg-red-fill text-white" : "border-red-edge bg-red-soft text-red"}
+              onClick={() => (setOutOfStock(!outOfStock), setPage(1))}
+            >
+              Out of stock · {counts?.out_of_stock ?? 0}
+            </FilterPill>
+          )}
+        </div>
       </div>
 
-      {done &&
-        ("deleted" in done ? (
-          <DeleteResult result={done.deleted} busy={busy} onArchive={canEdit ? archive : undefined} />
-        ) : (
-          <ArchiveResult ids={done.archived} busy={busy} onUndo={undoArchive} />
-        ))}
-
-      {canEdit && !selected && data?.items.some((p) => p.price_centavos === null) && (
-        <div className="mb-3 flex items-center gap-2.5 rounded-card border border-amber-edge bg-amber-soft px-3 py-2.5">
-          <Mascot emote="thinking" size={48} alt="" />
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-text">Some products have no price yet</p>
-            <p className="text-[13px] text-amber-text">Add prices so your sales totals are right.</p>
-          </div>
-        </div>
+      {done && "deleted" in done && (
+        <DeleteResult result={done.deleted} busy={busy} onArchive={canEdit ? archive : undefined} />
       )}
 
       {error && (
@@ -351,7 +387,7 @@ function StockRow({
         <small className="mt-[5px] block text-sm text-muted">
           {p.category} ·{" "}
           {p.price_centavos !== null ? (
-            `${formatPeso(p.price_centavos)}/${p.base_unit}`
+            `${formatPeso(p.price_centavos)}/${unitLabel(p.base_unit)}`
           ) : canEdit ? (
             <span className="font-bold text-accent-text">Add price</span>
           ) : (
@@ -363,7 +399,7 @@ function StockRow({
         <strong className={`block text-[26px] leading-none font-bold ${isOutOfStock(p.stock_qty) ? "text-red" : "text-text"}`}>
           {formatAvailableQty(p.stock_qty)}
         </strong>
-        <span className="text-[13px] text-muted">{p.base_unit} left</span>
+        <span className="text-[13px] text-muted">{unitLabel(p.base_unit)} left</span>
       </div>
     </Card>
   );
@@ -399,6 +435,9 @@ function StockRow({
 function count(n: number) {
   return `${n} ${n === 1 ? "item" : "items"}`;
 }
+
+const pillClass =
+  "inline-flex h-9 shrink-0 items-center gap-1.5 overflow-hidden rounded-button border px-3 text-[13px] font-bold";
 
 const noticeButtonClass =
   "mt-2 inline-flex h-10 items-center gap-1.5 rounded-button border border-line bg-background px-3 text-sm font-bold text-text hover:bg-border/40 disabled:opacity-45";
@@ -439,22 +478,49 @@ function DeleteResult({
   );
 }
 
-function ArchiveResult({ ids, busy, onUndo }: { ids: string[]; busy: boolean; onUndo: (ids: string[]) => void }) {
+function FilterPill({
+  on,
+  colors,
+  onClick,
+  children,
+}: {
+  on: boolean;
+  colors: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
   return (
-    <Notice icon="box" title={`Archived ${count(ids.length)}`} className="mb-4">
-      Find them in{" "}
-      <Link href="/stock/archived" className="font-bold text-text underline">
-        Archived products
+    <button type="button" aria-pressed={on} onClick={onClick} className={`${pillClass} ${colors}`}>
+      <Icon name={on ? "close" : "alert"} size={16} />
+      {children}
+    </button>
+  );
+}
+
+function ArchivedPill({ ids, busy, onUndo }: { ids: string[]; busy: boolean; onUndo: (ids: string[]) => void }) {
+  if (ids.length === 0)
+    return (
+      <Link href="/stock/archived" className={`${pillClass} border-line bg-surface text-text hover:bg-border/40`}>
+        <Icon name="box" size={16} />
+        Archived
+        <Icon name="chevron" size={14} className="-mr-1 text-muted" />
       </Link>
-      .
-      {ids.length > 0 && (
-        <span className="block">
-          <button type="button" disabled={busy} onClick={() => onUndo(ids)} className={noticeButtonClass}>
-            <Icon name="restore" size={18} />
-            Undo
-          </button>
-        </span>
-      )}
-    </Notice>
+    );
+  return (
+    <span className={`${pillClass} border-line bg-surface pr-0 text-text`}>
+      <Link href="/stock/archived" className="flex h-full items-center gap-1.5">
+        <Icon name="box" size={16} />
+        Archived {count(ids.length)}
+      </Link>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => onUndo(ids)}
+        className="flex h-full items-center gap-1 border-l border-line px-3 hover:bg-border/40 disabled:opacity-45"
+      >
+        <Icon name="restore" size={16} />
+        Undo
+      </button>
+    </span>
   );
 }

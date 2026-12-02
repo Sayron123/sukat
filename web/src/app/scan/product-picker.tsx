@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 
 import { Icon } from "@/components/icons";
 import { api } from "@/lib/api-client";
+import { unitLabel } from "@/lib/format";
 import type { ProductPage } from "@/lib/types";
 
 export type PickedProduct = {
@@ -116,7 +117,7 @@ export function ProductPicker({
                 className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-surface"
               >
                 <span className="text-text">{p.name}</span>
-                <span className="shrink-0 text-xs text-muted">{p.base_unit}</span>
+                <span className="shrink-0 text-xs text-muted">{unitLabel(p.base_unit)}</span>
               </button>
             </li>
           ))}

@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Icon } from "@/components/icons";
 import { MascotMessage } from "@/components/mascot";
 import { PageHeader, headerIconClass } from "@/components/page-header";
-import { Badge, Card, GhostButton, Loading, Pager, StockBadge, isOutOfStock } from "@/components/ui";
+import { Badge, Card, Field, GhostButton, Loading, Pager, StockBadge, isOutOfStock } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
-import { formatPeso, formatAvailableQty, formatQty, formatShortWhen } from "@/lib/format";
+import { formatPeso, formatAvailableQty, formatQty, formatShortWhen, pesosToCentavos, unitLabel } from "@/lib/format";
 import { KIND_TITLE } from "@/lib/labels";
 import { type Me, type MovementPage, type MovementRow, type Product, canEditProducts } from "@/lib/types";
 
@@ -82,7 +82,7 @@ export function ProductDetail({ id }: { id: string }) {
   const canDelete = me?.role === "manager";
   const inStock = Number(product.stock_qty) > 0;
   const stockNote = inStock
-    ? ` It still has ${formatAvailableQty(product.stock_qty)} ${product.base_unit}, which can't be sold or adjusted until you unarchive it.`
+    ? ` It still has ${formatAvailableQty(product.stock_qty)} ${unitLabel(product.base_unit)}, which can't be sold or adjusted until you unarchive it.`
     : "";
 
   return (
@@ -114,27 +114,27 @@ export function ProductDetail({ id }: { id: string }) {
           className={`mt-3 block text-[32px] leading-tight ${isOutOfStock(product.stock_qty) ? "text-red" : "text-text"}`}
         >
           {formatAvailableQty(product.stock_qty)}{" "}
-          <span className="text-base font-semibold text-muted">{product.base_unit} left</span>
+          <span className="text-base font-semibold text-muted">{unitLabel(product.base_unit)} left</span>
         </strong>
       </div>
       <div className={`${canEdit ? "mb-3" : "mb-8"} grid grid-cols-2 gap-3`}>
         <Card>
-          <p className="text-[13px] text-muted">Price</p>
-          {product.price_centavos === null && canEditProducts(me?.role) ? (
-            <Link href={`/stock/${product.id}/edit`} className="mt-1 inline-block font-bold text-accent-text underline">
-              Add price
-            </Link>
+          {product.price_centavos === null && canEdit ? (
+            <PriceInput product={product} onSaved={setProduct} />
           ) : (
-            <p className="mt-1 font-bold text-text">
-              {formatPeso(product.price_centavos)}
-              {product.price_centavos !== null && <span className="font-normal text-muted">/{product.base_unit}</span>}
-            </p>
+            <>
+              <p className="text-[13px] text-muted">Price</p>
+              <p className="mt-1 font-bold text-text">
+                {formatPeso(product.price_centavos)}
+                {product.price_centavos !== null && <span className="font-normal text-muted">/{unitLabel(product.base_unit)}</span>}
+              </p>
+            </>
           )}
         </Card>
         <Card>
           <p className="text-[13px] text-muted">Low stock alert</p>
           <p className="mt-1 font-bold text-text">
-            {product.low_stock_level === null ? "Off" : `${formatQty(product.low_stock_level)} ${product.base_unit}`}
+            {product.low_stock_level === null ? "Off" : `${formatQty(product.low_stock_level)} ${unitLabel(product.base_unit)}`}
           </p>
         </Card>
       </div>
@@ -244,6 +244,74 @@ export function ProductDetail({ id }: { id: string }) {
   );
 }
 
+function PriceInput({ product, onSaved }: { product: Product; onSaved: (p: Product) => void }) {
+  const [value, setValue] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const price = pesosToCentavos(value);
+    if (price === null) return;
+    if (price === undefined) {
+      setError("Type a price like 250 or 1250.50");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      onSaved(
+        await api<Product>(`products/${encodeURIComponent(product.id)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ price_centavos: price }),
+        }),
+      );
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not save the price");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save} noValidate>
+      <Field
+        id="price"
+        label="Price"
+        compact
+        prefix="₱"
+        inputMode="decimal"
+        enterKeyHint="done"
+        autoComplete="off"
+        placeholder="Add price"
+        value={value}
+        invalid={error !== null}
+        disabled={saving}
+        onChange={(e) => {
+          setValue(e.target.value);
+          setError(null);
+        }}
+        action={
+          value.trim() && (
+            <button
+              type="submit"
+              aria-label="Save price"
+              disabled={saving}
+              className="grid h-full w-10 shrink-0 place-items-center bg-accent text-white hover:bg-accent-pressed disabled:opacity-45"
+            >
+              <Icon name="check" size={18} />
+            </button>
+          )
+        }
+      />
+      {error && (
+        <p role="alert" className="mt-1.5 text-[13px] leading-snug text-red">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
 function MovementLine({ m }: { m: MovementRow }) {
   const qty = formatQty(m.qty_change.replace("-", ""));
   const out = m.qty_change.startsWith("-");
@@ -262,7 +330,7 @@ function MovementLine({ m }: { m: MovementRow }) {
         </div>
         <div className="shrink-0 text-right">
           <strong className={`block text-base ${out ? "text-text" : "text-green-text"}`}>
-            {out ? "−" : "+"} {qty} {m.base_unit}
+            {out ? "−" : "+"} {qty} {unitLabel(m.base_unit)}
           </strong>
           <small className="mt-1 block text-sm text-muted">
             stock {formatAvailableQty(m.stock_after)}

@@ -8,7 +8,7 @@ import { MascotMessage } from "@/components/mascot";
 import { PageHeader } from "@/components/page-header";
 import { Card, Loading, Notice, Pager } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
-import { formatAvailableQty } from "@/lib/format";
+import { formatAvailableQty, unitLabel } from "@/lib/format";
 import { canEditProducts, type Me, type Product, type ProductPage } from "@/lib/types";
 
 export function ArchivedList() {
@@ -86,7 +86,7 @@ export function ArchivedList() {
                 <Link href={`/stock/${p.id}`} className="min-w-0 flex-1">
                   <b className="block text-base text-text">{p.name}</b>
                   <small className="mt-[5px] block text-sm text-muted">
-                    {p.category} · {formatAvailableQty(p.stock_qty)} {p.base_unit} left
+                    {p.category} · {formatAvailableQty(p.stock_qty)} {unitLabel(p.base_unit)} left
                   </small>
                 </Link>
                 {canEdit && (

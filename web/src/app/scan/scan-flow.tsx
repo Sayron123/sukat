@@ -15,7 +15,7 @@ import { Button, Card, GhostButton, Notice, ghostButtonClass, textLinkClass } fr
 import { ApiError, api } from "@/lib/api-client";
 import { compressImage } from "@/lib/compress-image";
 import type { CropBox } from "@/lib/crop-box";
-import { formatAvailableQty, formatPeso, formatQty, pesosToCentavos } from "@/lib/format";
+import { formatAvailableQty, formatPeso, formatQty, pesosToCentavos, unitLabel } from "@/lib/format";
 import { newRequestId } from "@/lib/request-id";
 import {
   canEditProducts,
@@ -570,7 +570,7 @@ function Review({
       setSaving(false);
       if (e instanceof ApiError && e.code === "negative_stock") {
         const items = (e.body as { products: NegativeStockItem[] }).products;
-        const available = items.map((p) => `${p.name} (${formatAvailableQty(p.stock)} ${p.base_unit} available)`).join(", ");
+        const available = items.map((p) => `${p.name} (${formatAvailableQty(p.stock)} ${unitLabel(p.base_unit)} available)`).join(", ");
         setError(`Not enough stock: ${available}. Check the quantities or record the delivery first.`);
         return;
       }
@@ -778,11 +778,11 @@ function Done({ txn, mode, onAgain }: { txn: Transaction; mode: ScanMode; onAgai
             <div className="min-w-0">
               <b className="block text-base text-text">{item.product_name}</b>
               <small className="mt-1 block text-sm text-muted">
-                now {formatAvailableQty(item.stock_after)} {item.base_unit}
+                now {formatAvailableQty(item.stock_after)} {unitLabel(item.base_unit)}
               </small>
             </div>
             <strong className="shrink-0 text-base text-text">
-              {sign} {formatQty(item.qty)} {item.unit}
+              {sign} {formatQty(item.qty)} {unitLabel(item.unit)}
             </strong>
           </li>
         ))}

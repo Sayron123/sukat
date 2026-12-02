@@ -13,6 +13,12 @@ export function formatQty(qty: string): string {
   return qty.includes(".") ? qty.replace(/\.?0+$/, "") : qty;
 }
 
+const UNIT_LABELS: Record<string, string> = { l: "L", ml: "mL" };
+
+export function unitLabel(unit: string): string {
+  return UNIT_LABELS[unit] ?? unit;
+}
+
 export function formatAvailableQty(qty: string): string {
   return Number(qty) <= 0 ? "0" : formatQty(qty);
 }

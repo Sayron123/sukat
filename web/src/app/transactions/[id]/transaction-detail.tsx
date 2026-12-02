@@ -6,7 +6,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { PageHeader } from "@/components/page-header";
 import { Button, Loading, Notice } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
-import { formatPeso, formatQty, formatWhen } from "@/lib/format";
+import { formatPeso, formatQty, formatWhen, unitLabel } from "@/lib/format";
 import { canEditProducts, type Me, type Transaction } from "@/lib/types";
 
 
@@ -90,9 +90,9 @@ export function TransactionDetail({ id }: { id: string }) {
             <div className="min-w-0">
               <b className="block text-base text-text">{item.product_name}</b>
               <small className="mt-1 block text-sm text-muted">
-                {sign} {formatQty(item.qty)} {item.unit}
+                {sign} {formatQty(item.qty)} {unitLabel(item.unit)}
                 {item.unit_price_centavos !== null && ` × ${formatPeso(item.unit_price_centavos)}`}
-                {item.unit !== item.base_unit && ` (${formatQty(item.qty_base)} ${item.base_unit})`}
+                {item.unit !== item.base_unit && ` (${formatQty(item.qty_base)} ${unitLabel(item.base_unit)})`}
               </small>
             </div>
             <strong className="shrink-0 text-base text-text">

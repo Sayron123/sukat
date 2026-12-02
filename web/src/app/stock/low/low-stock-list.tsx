@@ -7,7 +7,7 @@ import { MascotMessage } from "@/components/mascot";
 import { PageHeader } from "@/components/page-header";
 import { Card, Loading, StockBadge, isOutOfStock } from "@/components/ui";
 import { api } from "@/lib/api-client";
-import { formatAvailableQty, formatQty } from "@/lib/format";
+import { formatAvailableQty, formatQty, unitLabel } from "@/lib/format";
 import type { LowStockItem } from "@/lib/types";
 
 /** Products at or below their low-stock level, lowest stock first. */
@@ -46,7 +46,7 @@ export function LowStockList() {
                       <StockBadge qty={p.stock_qty} low />
                     </p>
                     <small className="mt-[5px] block text-sm text-muted">
-                      Alert at {formatQty(p.low_stock_level)} {p.base_unit}
+                      Alert at {formatQty(p.low_stock_level)} {unitLabel(p.base_unit)}
                     </small>
                   </div>
                   <div className="min-w-[62px] shrink-0 text-right">
@@ -55,7 +55,7 @@ export function LowStockList() {
                     >
                       {formatAvailableQty(p.stock_qty)}
                     </strong>
-                    <span className="text-[13px] text-muted">{p.base_unit} left</span>
+                    <span className="text-[13px] text-muted">{unitLabel(p.base_unit)} left</span>
                   </div>
                 </Card>
               </Link>

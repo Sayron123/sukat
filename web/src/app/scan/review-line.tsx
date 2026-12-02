@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { Icon } from "@/components/icons";
 import { Badge, Field, Select } from "@/components/ui";
-import { formatPeso } from "@/lib/format";
+import { formatPeso, unitLabel } from "@/lib/format";
 import { CATEGORIES } from "@/lib/types";
 
 import {
@@ -220,7 +220,7 @@ export function ReviewLineCard({
 
       {differs && line.expectedPrice !== null && (
         <p className="mt-2 text-[13px] text-amber-text">
-          Usual price: {formatPeso(line.expectedPrice)} per {line.unit}
+          Usual price: {formatPeso(line.expectedPrice)} per {unitLabel(line.unit)}
         </p>
       )}
 
@@ -280,7 +280,7 @@ function NewNameField({
                   className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-surface"
                 >
                   <span className="text-text">{p.name}</span>
-                  <span className="shrink-0 text-xs text-muted">{p.base_unit}</span>
+                  <span className="shrink-0 text-xs text-muted">{unitLabel(p.base_unit)}</span>
                 </button>
               </li>
             ))}

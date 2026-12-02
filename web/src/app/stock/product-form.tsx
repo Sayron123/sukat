@@ -8,7 +8,7 @@ import { Icon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { Button, Field, Notice, Select } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
-import { centavosToInput, formatAvailableQty, formatQty, pesosToCentavos } from "@/lib/format";
+import { centavosToInput, formatAvailableQty, formatQty, pesosToCentavos, unitLabel } from "@/lib/format";
 import { CATEGORIES, type Product } from "@/lib/types";
 
 const COMMON_UNITS = ["pc", "kg", "bag", "m", "l", "gal", "box", "roll", "sheet", "set", "pair", "can", "cu.m"];
@@ -126,7 +126,7 @@ export function ProductForm({ product }: { product?: Product }) {
         </datalist>
         <Field
           id="price"
-          label={`Selling price per ${baseUnit || "unit"}`}
+          label={`Selling price per ${unitLabel(baseUnit) || "unit"}`}
           prefix="₱"
           inputMode="decimal"
           placeholder="No price"
@@ -136,7 +136,7 @@ export function ProductForm({ product }: { product?: Product }) {
         <Field
           id="low_stock"
           label="Low stock alert at"
-          suffix={baseUnit}
+          suffix={unitLabel(baseUnit)}
           inputMode="decimal"
           placeholder="Off"
           value={lowStock}
@@ -147,7 +147,7 @@ export function ProductForm({ product }: { product?: Product }) {
           <div>
             <p className="mb-[7px] text-[13px] font-bold text-text">In stock</p>
             <p className="text-2xl leading-none font-bold text-text">
-              {formatAvailableQty(product.stock_qty)} <span className="text-[13px] font-normal text-muted">{product.base_unit}</span>
+              {formatAvailableQty(product.stock_qty)} <span className="text-[13px] font-normal text-muted">{unitLabel(product.base_unit)}</span>
             </p>
             <p className="mt-1.5 text-[13px] text-subtle">Stock changes through deliveries and sales, not here.</p>
           </div>
@@ -183,7 +183,7 @@ export function ProductForm({ product }: { product?: Product }) {
                   id={`conv-factor-${i}`}
                   compact
                   wrapperClassName="flex-1"
-                  label={baseUnit || "base unit"}
+                  label={unitLabel(baseUnit) || "base unit"}
                   inputMode="decimal"
                   value={c.factor}
                   onChange={(e) => setConvs(convs.map((x, j) => (j === i ? { ...x, factor: e.target.value } : x)))}
