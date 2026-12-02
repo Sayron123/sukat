@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Icon } from "@/components/icons";
 import { MascotMessage } from "@/components/mascot";
 import { PageHeader, headerIconClass } from "@/components/page-header";
-import { Badge, Button, Card, Loading, Pager, StockBadge, isOutOfStock } from "@/components/ui";
+import { Badge, Card, GhostButton, Loading, Pager, StockBadge, isOutOfStock } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
 import { formatPeso, formatAvailableQty, formatQty, formatShortWhen } from "@/lib/format";
 import { KIND_TITLE } from "@/lib/labels";
@@ -22,9 +22,9 @@ export function ProductDetail({ id }: { id: string }) {
   const [page, setPage] = useState(1);
   const [history, setHistory] = useState<MovementPage | null | "error">(null);
   const router = useRouter();
-  const [confirming, setConfirming] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<"delete" | "archive" | "blocked" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     api<Me>("auth/me").then(setMe, () => {});
@@ -45,16 +45,29 @@ export function ProductDetail({ id }: { id: string }) {
   }, [id, page]);
 
   async function deleteProduct() {
-    setDeleting(true);
-    setDeleteError(null);
+    setBusy(true);
+    setActionError(null);
     try {
       await api(`products/${encodeURIComponent(id)}`, { method: "DELETE" });
       router.replace("/stock");
     } catch (e) {
-      setDeleteError(e instanceof ApiError ? e.message : "Could not delete this product.");
-      setConfirming(false);
-      setDeleting(false);
+      setActionError(e instanceof ApiError ? e.message : "Could not delete this product.");
+      setConfirming(null);
+      setBusy(false);
     }
+  }
+
+  async function setArchived(archived: boolean) {
+    setBusy(true);
+    setActionError(null);
+    try {
+      const action = archived ? "archive" : "unarchive";
+      setProduct(await api<Product>(`products/${encodeURIComponent(id)}/${action}`, { method: "POST" }));
+    } catch (e) {
+      setActionError(e instanceof ApiError ? e.message : "Could not update this product.");
+    }
+    setConfirming(null);
+    setBusy(false);
   }
 
   if (error)
@@ -65,14 +78,19 @@ export function ProductDetail({ id }: { id: string }) {
       </>
     );
   if (!product) return <Loading />;
+  const canEdit = canEditProducts(me?.role);
   const canDelete = me?.role === "manager";
+  const inStock = Number(product.stock_qty) > 0;
+  const stockNote = inStock
+    ? ` It still has ${formatAvailableQty(product.stock_qty)} ${product.base_unit}, which can't be sold or adjusted until you unarchive it.`
+    : "";
 
   return (
     <>
       <PageHeader
         eyebrow={product.category}
         title={product.name}
-        back="/stock"
+        back={product.archived ? "/stock/archived" : "/stock"}
         action={
           canEditProducts(me?.role) && (
             <Link href={`/stock/${product.id}/edit`} aria-label="Edit product" className={headerIconClass}>
@@ -99,7 +117,7 @@ export function ProductDetail({ id }: { id: string }) {
           <span className="text-base font-semibold text-muted">{product.base_unit} left</span>
         </strong>
       </div>
-      <div className={`${canDelete ? "mb-3" : "mb-8"} grid grid-cols-2 gap-3`}>
+      <div className={`${canEdit ? "mb-3" : "mb-8"} grid grid-cols-2 gap-3`}>
         <Card>
           <p className="text-[13px] text-muted">Price</p>
           {product.price_centavos === null && canEditProducts(me?.role) ? (
@@ -121,16 +139,42 @@ export function ProductDetail({ id }: { id: string }) {
         </Card>
       </div>
 
-      {canDelete && (
+      {canEdit && (
         <div className="mb-8">
-          {deleteError && (
+          {actionError && (
             <p role="alert" className="mb-3 text-sm text-red">
-              {deleteError}
+              {actionError}
             </p>
           )}
-          <Button type="button" variant="danger" icon="trash" onClick={() => setConfirming(true)}>
-            Delete product
-          </Button>
+          <div className="flex gap-3">
+            {product.archived ? (
+              <GhostButton type="button" disabled={busy} onClick={() => setArchived(false)} className="flex-1 text-text">
+                <Icon name="restore" size={20} />
+                Unarchive
+              </GhostButton>
+            ) : (
+              <GhostButton
+                type="button"
+                disabled={busy}
+                onClick={() => (inStock ? setConfirming("archive") : setArchived(true))}
+                className="flex-1 text-text"
+              >
+                <Icon name="box" size={20} />
+                Archive
+              </GhostButton>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirming(product.deletable ? "delete" : "blocked")}
+                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-button border border-red-edge bg-red-soft px-4 text-[15px] font-bold text-red hover:bg-red-edge/60 disabled:opacity-45"
+              >
+                <Icon name="trash" size={20} />
+                Delete
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -157,15 +201,38 @@ export function ProductDetail({ id }: { id: string }) {
       )}
 
       <ConfirmDialog
-        open={confirming}
+        open={confirming === "delete"}
         title={`Delete ${product.name}?`}
         confirmLabel="Delete"
         danger
-        busy={deleting}
+        busy={busy}
         onConfirm={deleteProduct}
-        onCancel={() => setConfirming(false)}
+        onCancel={() => setConfirming(null)}
       >
         This can&apos;t be undone.
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={confirming === "blocked"}
+        title={`${product.name} can't be deleted`}
+        confirmLabel="Archive"
+        busy={busy}
+        onConfirm={() => setArchived(true)}
+        onCancel={() => setConfirming(null)}
+      >
+        It has sales or stock history, and deleting it would break your past reports. Archive it instead to
+        hide it. You can unarchive it any time.{stockNote}
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={confirming === "archive"}
+        title={`Archive ${product.name}?`}
+        confirmLabel="Archive"
+        busy={busy}
+        onConfirm={() => setArchived(true)}
+        onCancel={() => setConfirming(null)}
+      >
+        It will be hidden from Stock and scans.{stockNote}
       </ConfirmDialog>
     </>
   );
