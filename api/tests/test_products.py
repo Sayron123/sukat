@@ -142,6 +142,17 @@ def test_low_stock_filter(api, db, manager):
     assert [p["id"] for p in res["items"]] == [low["id"]]
 
 
+def test_no_price_filter(api, manager):
+    free = make_product(api, manager, name="Free")
+    make_product(api, manager, name="Priced", price_centavos=2500)
+    archived = make_product(api, manager, name="Old")
+    api.post(f"/products/{archived['id']}/archive", headers=manager)
+    res = api.get("/products?no_price=true", headers=manager).json()
+    assert [p["id"] for p in res["items"]] == [free["id"]]
+    assert res["total"] == 1
+    assert api.get("/products/ids?no_price=true", headers=manager).json() == [free["id"]]
+
+
 def test_catalog_lists_items_and_marks_imported(api, manager):
     catalog = api.get("/products/catalog", headers=manager).json()
     assert len(catalog) == len(load_catalog().items)

@@ -65,11 +65,14 @@ def list_products(
     low_stock: bool = False,
     include_archived: bool = False,
     archived: bool = False,
+    no_price: bool = False,
     # Upper bound keeps OFFSET inside Postgres' bigint range (huge values crashed with 500).
     page: Annotated[int, Query(ge=1, le=10_000)] = 1,
 ) -> ProductPage:
     """This store's products, 20 per page. See service.search_products for matching rules."""
-    search = service.ProductSearch(q, category, low_stock, include_archived, page, archived)
+    search = service.ProductSearch(
+        q, category, low_stock, include_archived, page, archived, no_price=no_price
+    )
     rows, total = service.search_products(db, current.store_id, search)
     used = service.used_ids(db, current.store_id, {p.id for p in rows})
     return ProductPage(
@@ -113,8 +116,10 @@ def list_product_ids(
     db: DbSession,
     q: Annotated[str | None, Query(max_length=80)] = None,
     category: Category | None = None,
+    no_price: bool = False,
 ) -> list[UUID]:
-    return service.matching_ids(db, current.store_id, service.ProductSearch(q, category))
+    search = service.ProductSearch(q, category, no_price=no_price)
+    return service.matching_ids(db, current.store_id, search)
 
 
 @router.get("/products/{product_id}", response_model=ProductOut)
