@@ -83,21 +83,6 @@ export function ProductForm({ product }: { product?: Product }) {
     }
   }
 
-  async function toggleArchive() {
-    if (!product) return;
-    if (!product.archived && !window.confirm(`Archive "${product.name}"? It will be hidden from the stock list.`))
-      return;
-    setSaving(true);
-    try {
-      await api(`products/${product.id}/${product.archived ? "unarchive" : "archive"}`, { method: "POST" });
-      router.push("/stock");
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not update");
-      setSaving(false);
-    }
-  }
-
   return (
     <>
       <PageHeader eyebrow="Product details" title={product ? "Edit product" : "Add product"}
@@ -106,7 +91,7 @@ export function ProductForm({ product }: { product?: Product }) {
 
       {product?.archived && (
         <Notice icon="box" title="This product is archived" className="mb-5">
-          It is hidden from the stock list. Unarchive it to use it again.
+          It is hidden from the stock list. Unarchive it from its product page to use it again.
         </Notice>
       )}
 
@@ -231,22 +216,9 @@ export function ProductForm({ product }: { product?: Product }) {
             {error}
           </p>
         )}
-        <div className="flex gap-2">
-          {product && (
-            <button
-              type="button"
-              onClick={toggleArchive}
-              disabled={saving}
-              className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-button border border-line bg-surface px-4 text-[15px] font-semibold text-text hover:bg-border/40 disabled:opacity-45"
-            >
-              <Icon name="box" size={20} />
-              {product.archived ? "Unarchive" : "Archive"}
-            </button>
-          )}
-          <Button type="submit" form="product-form" size="lg" className="flex-1" disabled={saving}>
-            {saving ? "Saving…" : "Save Product"}
-          </Button>
-        </div>
+        <Button type="submit" form="product-form" size="lg" disabled={saving}>
+          {saving ? "Saving…" : "Save Product"}
+        </Button>
       </ActionDock>
     </>
   );

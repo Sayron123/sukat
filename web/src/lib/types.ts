@@ -16,7 +16,9 @@ export type Category = (typeof CATEGORIES)[number];
 
 export type Role = "manager" | "secretary" | "member";
 
-export type ProductDeleteResult = { deleted: number; kept: string[] };
+export type ProductDeleteResult = { deleted: number; kept: string[]; kept_ids: string[] };
+
+export type ProductArchiveResult = { ids: string[] };
 
 export type Staff = {
   member_id: string;
@@ -95,6 +97,7 @@ export type Product = {
   low_stock_level: string | null;
   is_low_stock: boolean;
   archived: boolean;
+  deletable: boolean;
   aliases: string[];
   conversions: Conversion[];
   created_at: string;

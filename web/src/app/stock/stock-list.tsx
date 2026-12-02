@@ -18,10 +18,13 @@ import {
   type Category,
   type Me,
   type Product,
+  type ProductArchiveResult,
   type ProductDeleteResult,
   type ProductPage,
 } from "@/lib/types";
 import { useLongPress } from "@/lib/use-long-press";
+
+type Done = { deleted: ProductDeleteResult } | { archived: string[] };
 
 export function StockList() {
   const [me, setMe] = useState<Me | null>(null);
@@ -32,9 +35,9 @@ export function StockList() {
   const [data, setData] = useState<ProductPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string> | null>(null);
-  const [confirming, setConfirming] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [result, setResult] = useState<ProductDeleteResult | null>(null);
+  const [confirming, setConfirming] = useState<"delete" | "archive" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<Done | null>(null);
   const [reload, setReload] = useState(0);
   const press = useLongPress();
 
@@ -97,22 +100,46 @@ export function StockList() {
     }
   }
 
-  async function deleteSelected() {
-    if (!selected) return;
-    setDeleting(true);
+  async function run(action: () => Promise<Done | null>, failure: string) {
+    setBusy(true);
     try {
-      const body = JSON.stringify({ ids: [...selected] });
-      setResult(await api<ProductDeleteResult>("products/bulk-delete", { method: "POST", body }));
+      setDone(await action());
       setSelected(null);
       setPage(1);
       setReload((n) => n + 1);
       setError(null);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not delete the products");
+      setError(e instanceof ApiError ? e.message : failure);
     } finally {
-      setDeleting(false);
-      setConfirming(false);
+      setBusy(false);
+      setConfirming(null);
     }
+  }
+
+  function post<T>(path: string, ids: Iterable<string>) {
+    return api<T>(path, { method: "POST", body: JSON.stringify({ ids: [...ids] }) });
+  }
+
+  function deleteSelected() {
+    if (!selected) return;
+    run(
+      async () => ({ deleted: await post<ProductDeleteResult>("products/bulk-delete", selected) }),
+      "Could not delete the products",
+    );
+  }
+
+  function archive(ids: Iterable<string>) {
+    run(
+      async () => ({ archived: (await post<ProductArchiveResult>("products/bulk-archive", ids)).ids }),
+      "Could not archive the products",
+    );
+  }
+
+  function undoArchive(ids: string[]) {
+    run(async () => {
+      await post<ProductArchiveResult>("products/bulk-unarchive", ids);
+      return null;
+    }, "Could not undo. Find the items in Archived products.");
   }
 
   return (
@@ -174,7 +201,12 @@ export function StockList() {
         </div>
       </div>
 
-      {result && <DeleteResult result={result} />}
+      {done &&
+        ("deleted" in done ? (
+          <DeleteResult result={done.deleted} busy={busy} onArchive={canEdit ? archive : undefined} />
+        ) : (
+          <ArchiveResult ids={done.archived} busy={busy} onUndo={undoArchive} />
+        ))}
 
       {canEdit && !selected && data?.items.some((p) => p.price_centavos === null) && (
         <div className="mb-3 flex items-center gap-2.5 rounded-card border border-amber-edge bg-amber-soft px-3 py-2.5">
@@ -219,7 +251,7 @@ export function StockList() {
                 key={p.id}
                 product={p}
                 canEdit={canEdit}
-                press={canDelete ? press.handlers(() => setSelected(new Set([p.id]))) : undefined}
+                press={canEdit ? press.handlers(() => setSelected(new Set([p.id]))) : undefined}
                 selected={selected ? selected.has(p.id) : null}
                 onToggle={() => toggle(p.id)}
               />
@@ -231,31 +263,57 @@ export function StockList() {
 
       <ActionDock>
         {selected ? (
-          <Button
-            type="button"
-            variant="danger"
-            size="lg"
-            icon="trash"
-            disabled={selected.size === 0}
-            onClick={() => setConfirming(true)}
-          >
-            {selected.size > 0 ? `Delete (${selected.size})` : "Delete"}
-          </Button>
+          <div className="flex gap-2">
+            {canDelete && (
+              <button
+                type="button"
+                disabled={selected.size === 0}
+                onClick={() => setConfirming("delete")}
+                className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-button border border-red-edge bg-red-soft px-4 text-[15px] font-bold text-red hover:bg-red-edge/60 disabled:opacity-45"
+              >
+                <Icon name="trash" size={20} />
+                Delete
+              </button>
+            )}
+            <Button
+              type="button"
+              size="lg"
+              icon="box"
+              className="flex-1"
+              disabled={selected.size === 0}
+              onClick={() => setConfirming("archive")}
+            >
+              {selected.size > 0 ? `Archive (${selected.size})` : "Archive"}
+            </Button>
+          </div>
         ) : (
           <ScanButton />
         )}
       </ActionDock>
 
       <ConfirmDialog
-        open={confirming}
-        title={`Delete ${selected?.size ?? 0} ${selected?.size === 1 ? "item" : "items"}?`}
+        open={confirming === "archive"}
+        title={`Archive ${count(selected?.size ?? 0)}?`}
+        confirmLabel="Archive"
+        busy={busy}
+        onConfirm={() => selected && archive(selected)}
+        onCancel={() => setConfirming(null)}
+      >
+        They&apos;ll be hidden from Stock and scans, and can&apos;t be sold until you unarchive them. Their
+        history is kept. Find them in More › Archived products.
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={confirming === "delete"}
+        title={`Delete ${count(selected?.size ?? 0)}?`}
         confirmLabel="Delete"
         danger
-        busy={deleting}
+        busy={busy}
         onConfirm={deleteSelected}
-        onCancel={() => setConfirming(false)}
+        onCancel={() => setConfirming(null)}
       >
-        This can&apos;t be undone. Items with sales or stock history will be kept.
+        Items that were never used are deleted for good. Items with sales or stock history can&apos;t be
+        deleted and will be kept, so you can archive them instead.
       </ConfirmDialog>
     </>
   );
@@ -338,20 +396,64 @@ function StockRow({
   );
 }
 
-function DeleteResult({ result }: { result: ProductDeleteResult }) {
+function count(n: number) {
+  return `${n} ${n === 1 ? "item" : "items"}`;
+}
+
+const noticeButtonClass =
+  "mt-2 inline-flex h-10 items-center gap-1.5 rounded-button border border-line bg-background px-3 text-sm font-bold text-text hover:bg-border/40 disabled:opacity-45";
+
+function DeleteResult({
+  result,
+  busy,
+  onArchive,
+}: {
+  result: ProductDeleteResult;
+  busy: boolean;
+  onArchive?: (ids: string[]) => void;
+}) {
   const shown = result.kept.slice(0, 3).join(", ");
   const more = result.kept.length - 3;
   return (
-    <Notice
-      icon="check"
-      title={`Deleted ${result.deleted} ${result.deleted === 1 ? "item" : "items"}`}
-      className="mb-4"
-    >
+    <Notice icon="check" title={`Deleted ${count(result.deleted)}`} className="mb-4">
       {result.kept.length > 0 && (
         <>
           Kept because of sales or stock history: {shown}
-          {more > 0 && ` and ${more} more`}. To hide one, open it, edit it and archive it.
+          {more > 0 && ` and ${more} more`}.
+          {onArchive && (
+            <span className="block">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onArchive(result.kept_ids)}
+                className={noticeButtonClass}
+              >
+                <Icon name="box" size={18} />
+                Archive {result.kept.length === 1 ? "it" : `these ${result.kept.length}`}
+              </button>
+            </span>
+          )}
         </>
+      )}
+    </Notice>
+  );
+}
+
+function ArchiveResult({ ids, busy, onUndo }: { ids: string[]; busy: boolean; onUndo: (ids: string[]) => void }) {
+  return (
+    <Notice icon="box" title={`Archived ${count(ids.length)}`} className="mb-4">
+      Find them in{" "}
+      <Link href="/stock/archived" className="font-bold text-text underline">
+        Archived products
+      </Link>
+      .
+      {ids.length > 0 && (
+        <span className="block">
+          <button type="button" disabled={busy} onClick={() => onUndo(ids)} className={noticeButtonClass}>
+            <Icon name="restore" size={18} />
+            Undo
+          </button>
+        </span>
       )}
     </Notice>
   );
