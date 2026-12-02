@@ -6,6 +6,7 @@ import { ActionDock } from "@/components/action-dock";
 import { PageHeader } from "@/components/page-header";
 import { Badge, Button, Loading, Notice, SearchBox } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
+import { unitLabel } from "@/lib/format";
 import { CATEGORIES, type CatalogItem, type ImportResult } from "@/lib/types";
 
 function plural(n: number, word: string): string {
@@ -149,7 +150,7 @@ export function ImportCatalog() {
                     <span className="min-w-0 flex-1">
                       <b className="block text-[15px] text-text">{item.name}</b>
                       <small className="mt-0.5 block truncate text-[13px] text-muted">
-                        {item.base_unit} · {item.aliases.slice(0, 3).join(", ")}
+                        {unitLabel(item.base_unit)} · {item.aliases.slice(0, 3).join(", ")}
                       </small>
                     </span>
                     {item.already_in_store && <Badge tone="green">Added</Badge>}

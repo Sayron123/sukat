@@ -10,7 +10,7 @@ import { MascotMessage } from "@/components/mascot";
 import { PageHeader, headerIconClass } from "@/components/page-header";
 import { Badge, Card, Field, GhostButton, Loading, Pager, StockBadge, isOutOfStock } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
-import { formatPeso, formatAvailableQty, formatQty, formatShortWhen, pesosToCentavos } from "@/lib/format";
+import { formatPeso, formatAvailableQty, formatQty, formatShortWhen, pesosToCentavos, unitLabel } from "@/lib/format";
 import { KIND_TITLE } from "@/lib/labels";
 import { type Me, type MovementPage, type MovementRow, type Product, canEditProducts } from "@/lib/types";
 
@@ -82,7 +82,7 @@ export function ProductDetail({ id }: { id: string }) {
   const canDelete = me?.role === "manager";
   const inStock = Number(product.stock_qty) > 0;
   const stockNote = inStock
-    ? ` It still has ${formatAvailableQty(product.stock_qty)} ${product.base_unit}, which can't be sold or adjusted until you unarchive it.`
+    ? ` It still has ${formatAvailableQty(product.stock_qty)} ${unitLabel(product.base_unit)}, which can't be sold or adjusted until you unarchive it.`
     : "";
 
   return (
@@ -114,7 +114,7 @@ export function ProductDetail({ id }: { id: string }) {
           className={`mt-3 block text-[32px] leading-tight ${isOutOfStock(product.stock_qty) ? "text-red" : "text-text"}`}
         >
           {formatAvailableQty(product.stock_qty)}{" "}
-          <span className="text-base font-semibold text-muted">{product.base_unit} left</span>
+          <span className="text-base font-semibold text-muted">{unitLabel(product.base_unit)} left</span>
         </strong>
       </div>
       <div className={`${canEdit ? "mb-3" : "mb-8"} grid grid-cols-2 gap-3`}>
@@ -126,7 +126,7 @@ export function ProductDetail({ id }: { id: string }) {
               <p className="text-[13px] text-muted">Price</p>
               <p className="mt-1 font-bold text-text">
                 {formatPeso(product.price_centavos)}
-                {product.price_centavos !== null && <span className="font-normal text-muted">/{product.base_unit}</span>}
+                {product.price_centavos !== null && <span className="font-normal text-muted">/{unitLabel(product.base_unit)}</span>}
               </p>
             </>
           )}
@@ -134,7 +134,7 @@ export function ProductDetail({ id }: { id: string }) {
         <Card>
           <p className="text-[13px] text-muted">Low stock alert</p>
           <p className="mt-1 font-bold text-text">
-            {product.low_stock_level === null ? "Off" : `${formatQty(product.low_stock_level)} ${product.base_unit}`}
+            {product.low_stock_level === null ? "Off" : `${formatQty(product.low_stock_level)} ${unitLabel(product.base_unit)}`}
           </p>
         </Card>
       </div>
@@ -330,7 +330,7 @@ function MovementLine({ m }: { m: MovementRow }) {
         </div>
         <div className="shrink-0 text-right">
           <strong className={`block text-base ${out ? "text-text" : "text-green-text"}`}>
-            {out ? "−" : "+"} {qty} {m.base_unit}
+            {out ? "−" : "+"} {qty} {unitLabel(m.base_unit)}
           </strong>
           <small className="mt-1 block text-sm text-muted">
             stock {formatAvailableQty(m.stock_after)}

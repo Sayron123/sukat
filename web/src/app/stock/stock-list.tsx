@@ -11,7 +11,7 @@ import { PageHeader, headerIconClass } from "@/components/page-header";
 import { ScanButton } from "@/components/scan-button";
 import { Button, Card, Chip, Notice, Pager, SearchBox, StockBadge, buttonClass, isOutOfStock } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
-import { formatPeso, formatAvailableQty } from "@/lib/format";
+import { formatPeso, formatAvailableQty, unitLabel } from "@/lib/format";
 import {
   CATEGORIES,
   canEditProducts,
@@ -375,7 +375,7 @@ function StockRow({
         <small className="mt-[5px] block text-sm text-muted">
           {p.category} ·{" "}
           {p.price_centavos !== null ? (
-            `${formatPeso(p.price_centavos)}/${p.base_unit}`
+            `${formatPeso(p.price_centavos)}/${unitLabel(p.base_unit)}`
           ) : canEdit ? (
             <span className="font-bold text-accent-text">Add price</span>
           ) : (
@@ -387,7 +387,7 @@ function StockRow({
         <strong className={`block text-[26px] leading-none font-bold ${isOutOfStock(p.stock_qty) ? "text-red" : "text-text"}`}>
           {formatAvailableQty(p.stock_qty)}
         </strong>
-        <span className="text-[13px] text-muted">{p.base_unit} left</span>
+        <span className="text-[13px] text-muted">{unitLabel(p.base_unit)} left</span>
       </div>
     </Card>
   );
