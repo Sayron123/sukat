@@ -65,7 +65,7 @@ export function ArchivedList() {
         method: "POST",
         body: JSON.stringify({ ids }),
       });
-      setNotice(removing === "all" || res.deleted !== 1 ? `Deleted ${res.deleted} products` : `Deleted ${removing.name}`);
+      setNotice(removing === "all" ? `Deleted ${products(res.deleted)}` : `Deleted ${removing.name}`);
       setReload((n) => n + 1);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Could not delete. Please try again.");
@@ -80,7 +80,7 @@ export function ArchivedList() {
   return (
     <>
       <PageHeader
-        eyebrow={data ? `${data.total} product${data.total === 1 ? "" : "s"}` : " "}
+        eyebrow={data ? products(data.total) : " "}
         title="Archived products"
         back="/more"
         action={
@@ -157,7 +157,9 @@ export function ArchivedList() {
         open={removing !== null}
         title={
           removing === "all"
-            ? `Delete all ${data?.total ?? 0} archived products?`
+            ? data?.total === 1
+              ? "Delete the 1 archived product?"
+              : `Delete all ${data?.total ?? 0} archived products?`
             : `Delete ${removing?.name ?? ""}?`
         }
         confirmLabel={removing === "all" ? "Delete all" : "Delete"}
@@ -171,4 +173,8 @@ export function ArchivedList() {
       </ConfirmDialog>
     </>
   );
+}
+
+function products(n: number) {
+  return `${n} product${n === 1 ? "" : "s"}`;
 }
