@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Icon } from "@/components/icons";
 import { MascotMessage } from "@/components/mascot";
 import { PageHeader, headerIconClass } from "@/components/page-header";
-import { Badge, Card, Field, GhostButton, Loading, Pager, StockBadge, isOutOfStock } from "@/components/ui";
+import { Badge, Card, GhostButton, Loading, Pager, StockBadge, isOutOfStock } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
-import { formatPeso, formatAvailableQty, formatQty, formatShortWhen, pesosToCentavos, unitLabel } from "@/lib/format";
+import { formatPeso, formatAvailableQty, formatQty, formatShortWhen, unitLabel } from "@/lib/format";
 import { KIND_TITLE } from "@/lib/labels";
 import { type Me, type MovementPage, type MovementRow, type Product, canEditProducts } from "@/lib/types";
 
@@ -21,8 +20,7 @@ export function ProductDetail({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [history, setHistory] = useState<MovementPage | null | "error">(null);
-  const router = useRouter();
-  const [confirming, setConfirming] = useState<"delete" | "archive" | "blocked" | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -44,19 +42,6 @@ export function ProductDetail({ id }: { id: string }) {
     };
   }, [id, page]);
 
-  async function deleteProduct() {
-    setBusy(true);
-    setActionError(null);
-    try {
-      await api(`products/${encodeURIComponent(id)}`, { method: "DELETE" });
-      router.replace("/stock");
-    } catch (e) {
-      setActionError(e instanceof ApiError ? e.message : "Could not delete this product.");
-      setConfirming(null);
-      setBusy(false);
-    }
-  }
-
   async function setArchived(archived: boolean) {
     setBusy(true);
     setActionError(null);
@@ -66,7 +51,7 @@ export function ProductDetail({ id }: { id: string }) {
     } catch (e) {
       setActionError(e instanceof ApiError ? e.message : "Could not update this product.");
     }
-    setConfirming(null);
+    setConfirming(false);
     setBusy(false);
   }
 
@@ -79,11 +64,8 @@ export function ProductDetail({ id }: { id: string }) {
     );
   if (!product) return <Loading />;
   const canEdit = canEditProducts(me?.role);
-  const canDelete = me?.role === "manager";
+  const unit = unitLabel(product.base_unit);
   const inStock = Number(product.stock_qty) > 0;
-  const stockNote = inStock
-    ? ` It still has ${formatAvailableQty(product.stock_qty)} ${unitLabel(product.base_unit)}, which can't be sold or adjusted until you unarchive it.`
-    : "";
 
   return (
     <>
@@ -92,7 +74,7 @@ export function ProductDetail({ id }: { id: string }) {
         title={product.name}
         back={product.archived ? "/stock/archived" : "/stock"}
         action={
-          canEditProducts(me?.role) && (
+          canEdit && (
             <Link href={`/stock/${product.id}/edit`} aria-label="Edit product" className={headerIconClass}>
               <Icon name="edit" size={22} />
             </Link>
@@ -105,36 +87,45 @@ export function ProductDetail({ id }: { id: string }) {
           <Badge>Archived</Badge>
         </p>
       )}
-      <div className="mb-3 rounded-card bg-surface p-4">
-        <span className="flex items-center justify-between text-sm text-muted">
-          <span>In stock</span>
-          <StockBadge qty={product.stock_qty} low={product.is_low_stock} />
-        </span>
-        <strong
-          className={`mt-3 block text-[32px] leading-tight ${isOutOfStock(product.stock_qty) ? "text-red" : "text-text"}`}
-        >
-          {formatAvailableQty(product.stock_qty)}{" "}
-          <span className="text-base font-semibold text-muted">{unitLabel(product.base_unit)} left</span>
-        </strong>
+      <div className="mb-3 flex rounded-card bg-surface p-4">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm text-muted">In stock</p>
+          <strong
+            className={`mt-1 block text-[40px] leading-none font-bold tracking-tight tabular-nums ${
+              isOutOfStock(product.stock_qty) ? "text-red" : "text-text"
+            }`}
+          >
+            {formatAvailableQty(product.stock_qty)}
+          </strong>
+          {(isOutOfStock(product.stock_qty) || product.is_low_stock) && (
+            <p className="mt-2.5">
+              <StockBadge qty={product.stock_qty} low={product.is_low_stock} />
+            </p>
+          )}
+        </div>
+        <div className="ml-4 w-20 shrink-0 border-l border-border pl-4">
+          <p className="text-sm text-muted">Unit</p>
+          <p className="mt-1 truncate text-2xl leading-[40px] font-bold text-muted">{unit}</p>
+        </div>
       </div>
       <div className={`${canEdit ? "mb-3" : "mb-8"} grid grid-cols-2 gap-3`}>
         <Card>
+          <p className="text-[13px] text-muted">Price</p>
           {product.price_centavos === null && canEdit ? (
-            <PriceInput product={product} onSaved={setProduct} />
+            <Link href={`/stock/${product.id}/edit`} className="mt-1 inline-block font-bold text-accent-text underline">
+              Add price
+            </Link>
           ) : (
-            <>
-              <p className="text-[13px] text-muted">Price</p>
-              <p className="mt-1 font-bold text-text">
-                {formatPeso(product.price_centavos)}
-                {product.price_centavos !== null && <span className="font-normal text-muted">/{unitLabel(product.base_unit)}</span>}
-              </p>
-            </>
+            <p className="mt-1 font-bold text-text">
+              {formatPeso(product.price_centavos)}
+              {product.price_centavos !== null && <span className="font-normal text-muted">/{unit}</span>}
+            </p>
           )}
         </Card>
         <Card>
           <p className="text-[13px] text-muted">Low stock alert</p>
           <p className="mt-1 font-bold text-text">
-            {product.low_stock_level === null ? "Off" : `${formatQty(product.low_stock_level)} ${unitLabel(product.base_unit)}`}
+            {product.low_stock_level === null ? "Off" : `${formatQty(product.low_stock_level)} ${unit}`}
           </p>
         </Card>
       </div>
@@ -146,35 +137,22 @@ export function ProductDetail({ id }: { id: string }) {
               {actionError}
             </p>
           )}
-          <div className="flex gap-3">
-            {product.archived ? (
-              <GhostButton type="button" disabled={busy} onClick={() => setArchived(false)} className="flex-1 text-text">
-                <Icon name="restore" size={20} />
-                Unarchive
-              </GhostButton>
-            ) : (
-              <GhostButton
-                type="button"
-                disabled={busy}
-                onClick={() => (inStock ? setConfirming("archive") : setArchived(true))}
-                className="flex-1 text-text"
-              >
-                <Icon name="box" size={20} />
-                Archive
-              </GhostButton>
-            )}
-            {canDelete && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setConfirming(product.deletable ? "delete" : "blocked")}
-                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-button border border-red-edge bg-red-soft px-4 text-[15px] font-bold text-red hover:bg-red-edge/60 disabled:opacity-45"
-              >
-                <Icon name="trash" size={20} />
-                Delete
-              </button>
-            )}
-          </div>
+          {product.archived ? (
+            <GhostButton type="button" disabled={busy} onClick={() => setArchived(false)} className="w-full text-text">
+              <Icon name="restore" size={20} />
+              Unarchive
+            </GhostButton>
+          ) : (
+            <GhostButton
+              type="button"
+              disabled={busy}
+              onClick={() => (inStock ? setConfirming(true) : setArchived(true))}
+              className="w-full text-text"
+            >
+              <Icon name="archive" size={20} />
+              Archive
+            </GhostButton>
+          )}
         </div>
       )}
 
@@ -201,114 +179,17 @@ export function ProductDetail({ id }: { id: string }) {
       )}
 
       <ConfirmDialog
-        open={confirming === "delete"}
-        title={`Delete ${product.name}?`}
-        confirmLabel="Delete"
-        danger
-        busy={busy}
-        onConfirm={deleteProduct}
-        onCancel={() => setConfirming(null)}
-      >
-        This can&apos;t be undone.
-      </ConfirmDialog>
-
-      <ConfirmDialog
-        open={confirming === "blocked"}
-        title={`${product.name} can't be deleted`}
-        confirmLabel={product.archived ? "OK" : "Archive"}
-        busy={busy}
-        onConfirm={() => (product.archived ? setConfirming(null) : setArchived(true))}
-        onCancel={() => setConfirming(null)}
-      >
-        {product.archived ? (
-          "It has sales or stock history, and deleting it would break your past reports. It stays archived, hidden from Stock and scans."
-        ) : (
-          <>
-            It has sales or stock history, and deleting it would break your past reports. Archive it instead to
-            hide it. You can unarchive it any time.{stockNote}
-          </>
-        )}
-      </ConfirmDialog>
-
-      <ConfirmDialog
-        open={confirming === "archive"}
+        open={confirming}
         title={`Archive ${product.name}?`}
         confirmLabel="Archive"
         busy={busy}
         onConfirm={() => setArchived(true)}
-        onCancel={() => setConfirming(null)}
+        onCancel={() => setConfirming(false)}
       >
-        It will be hidden from Stock and scans.{stockNote}
+        It will be hidden from Stock and scans. It still has {formatAvailableQty(product.stock_qty)} {unit}, which
+        can&apos;t be sold or adjusted until you unarchive it.
       </ConfirmDialog>
     </>
-  );
-}
-
-function PriceInput({ product, onSaved }: { product: Product; onSaved: (p: Product) => void }) {
-  const [value, setValue] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function save(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const price = pesosToCentavos(value);
-    if (price === null) return;
-    if (price === undefined) {
-      setError("Type a price like 250 or 1250.50");
-      return;
-    }
-    setSaving(true);
-    setError(null);
-    try {
-      onSaved(
-        await api<Product>(`products/${encodeURIComponent(product.id)}`, {
-          method: "PATCH",
-          body: JSON.stringify({ price_centavos: price }),
-        }),
-      );
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not save the price");
-      setSaving(false);
-    }
-  }
-
-  return (
-    <form onSubmit={save} noValidate>
-      <Field
-        id="price"
-        label="Price"
-        compact
-        prefix="₱"
-        inputMode="decimal"
-        enterKeyHint="done"
-        autoComplete="off"
-        placeholder="Add price"
-        value={value}
-        invalid={error !== null}
-        disabled={saving}
-        onChange={(e) => {
-          setValue(e.target.value);
-          setError(null);
-        }}
-        action={
-          value.trim() && (
-            <button
-              type="submit"
-              aria-label="Save price"
-              disabled={saving}
-              className="grid h-full w-10 shrink-0 place-items-center bg-accent text-white hover:bg-accent-pressed disabled:opacity-45"
-            >
-              <Icon name="check" size={18} />
-            </button>
-          )
-        }
-      />
-      {error && (
-        <p role="alert" className="mt-1.5 text-[13px] leading-snug text-red">
-          {error}
-        </p>
-      )}
-    </form>
   );
 }
 
