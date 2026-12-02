@@ -300,16 +300,18 @@ def set_archived_many(
 def used_ids(db: Session, store_id: UUID, product_ids: set[UUID]) -> set[UUID]:
     if not product_ids:
         return set()
+    moved = exists().where(
+        StockMovement.store_id == store_id, StockMovement.product_id == Product.id
+    )
+    in_txn = exists().where(
+        TransactionItem.store_id == store_id, TransactionItem.product_id == Product.id
+    )
     return set(
         db.scalars(
-            select(StockMovement.product_id).where(
-                StockMovement.store_id == store_id, StockMovement.product_id.in_(product_ids)
-            )
-        )
-    ) | set(
-        db.scalars(
-            select(TransactionItem.product_id).where(
-                TransactionItem.store_id == store_id, TransactionItem.product_id.in_(product_ids)
+            select(Product.id).where(
+                Product.store_id == store_id,
+                Product.id.in_(product_ids),
+                or_(moved, in_txn),
             )
         )
     )
