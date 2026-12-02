@@ -228,7 +228,7 @@ export function StockList() {
               aria-pressed={noPrice}
               onClick={() => (setNoPrice(!noPrice), setPage(1))}
               className={`${pillClass} ${
-                noPrice ? "border-amber bg-amber text-white" : "border-amber-edge bg-amber-soft text-amber-text"
+                noPrice ? "border-amber-text bg-amber-text text-amber-soft" : "border-amber-edge bg-amber-soft text-amber-text"
               }`}
             >
               <Icon name={noPrice ? "close" : "alert"} size={16} />
