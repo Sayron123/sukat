@@ -17,8 +17,8 @@ Phase 2 adds **products**: what a store sells, in which units, and the names sta
 - **`price_centavos` is a whole number.** ₱125.50 is stored as `12550`. Whole numbers never have rounding errors; decimals in floating point do (0.1 + 0.2 = 0.30000000000000004).
 - **`stock_qty` is `NUMERIC(12,3)`.** Exact decimals with 3 places, for things like 2.5 kg of nails or 0.125 gallons.
 - **Every table has `store_id`.** Aliases and conversions point to `(product_id, store_id)` **together**, so the database itself refuses an alias that links Store B to Store A's product.
-- **Unique per store:** two products in one store can't share a name (ignoring upper/lower case) or an alias. Different stores can use the same names.
-- **Archive, or delete if never used.** Archived products are hidden but kept, so old sales still make sense. A manager can delete a product only if it has no sales or stock history.
+- **Unique per store:** two products in one store can't share a name (ignoring upper/lower case) or an alias. Different stores can use the same names. Deleted products don't count, so their names can be used again.
+- **Archive or delete.** Archived products are hidden but kept, and can be shown again. A manager can delete any product: one never used is removed, one with sales or stock history is marked deleted (`deleted_at`) and hidden for good, so old sales still show its name.
 
 ## Step 2 — Starter catalog
 
