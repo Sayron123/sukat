@@ -8,14 +8,14 @@ Raises AppError subclasses (see app.core.errors); never commits half a change.
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import Select, case, delete, exists, func, or_, select, update
+from sqlalchemy import ColumnElement, Select, and_, case, delete, exists, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import Conflict, Invalid, NotFound
 from app.inventory.models import StockMovement, TransactionItem
 from app.products.catalog import CatalogItem, catalog_by_key, load_catalog
-from app.products.constants import MAX_BULK_DELETE, PAGE_SIZE
+from app.products.constants import LOW_STOCK_DEFAULT, MAX_BULK_DELETE, PAGE_SIZE
 from app.products.models import Product, ProductAlias, UnitConversion
 from app.products.schemas import (
     ConversionIn,
@@ -31,14 +31,16 @@ from app.products.schemas import (
 # ---------- reading ----------
 
 
+def _live(store_id: UUID) -> ColumnElement[bool]:
+    return and_(Product.store_id == store_id, Product.deleted_at.is_(None))
+
+
 def get_product(db: Session, store_id: UUID, product_id: UUID) -> Product:
     """A product of this store.
 
     @raises NotFound also for another store's product, so its existence isn't revealed
     """
-    product = db.scalar(
-        select(Product).where(Product.id == product_id, Product.store_id == store_id)
-    )
+    product = db.scalar(select(Product).where(Product.id == product_id, _live(store_id)))
     if product is None:
         raise NotFound("Product not found")
     return product
@@ -63,7 +65,7 @@ class ProductSearch:
 
 
 def _matching(store_id: UUID, search: ProductSearch) -> tuple[Select[Product], list]:
-    stmt: Select[Product] = select(Product).where(Product.store_id == store_id)
+    stmt: Select[Product] = select(Product).where(_live(store_id))
     if search.archived:
         stmt = stmt.where(Product.archived.is_(True))
     elif not search.include_archived:
@@ -120,7 +122,7 @@ def counts(db: Session, store_id: UUID) -> ProductCounts:
         select(
             func.count().filter(Product.price_centavos.is_(None)),
             func.count().filter(Product.stock_qty <= 0),
-        ).where(Product.store_id == store_id, Product.archived.is_(False))
+        ).where(_live(store_id), Product.archived.is_(False))
     ).one()
     return ProductCounts(no_price=row[0], out_of_stock=row[1])
 
@@ -147,7 +149,7 @@ def ensure_unique(
 
     @raises Conflict naming the clash (and saying so if the clash is archived)
     """
-    others = [Product.store_id == store_id]
+    others = [_live(store_id)]
     if exclude_id is not None:
         others.append(Product.id != exclude_id)
     if name is not None:
@@ -302,7 +304,7 @@ def set_archived_many(
     ids = db.scalars(
         update(Product)
         .where(
-            Product.store_id == store_id,
+            _live(store_id),
             Product.id.in_(set(product_ids)),
             Product.archived.is_(not archived),
         )
@@ -335,13 +337,14 @@ def used_ids(db: Session, store_id: UUID, product_ids: set[UUID]) -> set[UUID]:
 
 
 def delete_products(db: Session, store_id: UUID, product_ids: list[UUID]) -> ProductDeleteOut:
-    rows = db.execute(
-        select(Product.id, Product.name)
-        .where(Product.store_id == store_id, Product.id.in_(set(product_ids)))
-        .order_by(Product.id)
-        .with_for_update()
-    ).all()
-    ids = {row.id for row in rows}
+    ids = set(
+        db.scalars(
+            select(Product.id)
+            .where(_live(store_id), Product.id.in_(set(product_ids)))
+            .order_by(Product.id)
+            .with_for_update()
+        )
+    )
     used = used_ids(db, store_id, ids)
     unused = ids - used
     try:
@@ -351,24 +354,27 @@ def delete_products(db: Session, store_id: UUID, product_ids: list[UUID]) -> Pro
                 .where(Product.store_id == store_id, Product.id.in_(unused))
                 .execution_options(synchronize_session=False)
             )
+        if used:
+            db.execute(
+                delete(ProductAlias)
+                .where(ProductAlias.store_id == store_id, ProductAlias.product_id.in_(used))
+                .execution_options(synchronize_session=False)
+            )
+            db.execute(
+                update(Product)
+                .where(Product.store_id == store_id, Product.id.in_(used))
+                .values(archived=True, deleted_at=func.now())
+                .execution_options(synchronize_session=False)
+            )
         db.commit()
     except IntegrityError:
         db.rollback()
         raise Conflict("Some of these products were just used. Please try again.") from None
-    kept = sorted((row for row in rows if row.id in used), key=lambda row: row.name.lower())
-    return ProductDeleteOut(
-        deleted=len(unused), kept=[row.name for row in kept], kept_ids=[row.id for row in kept]
-    )
+    return ProductDeleteOut(deleted=len(ids))
 
 
 def delete_product(db: Session, store_id: UUID, product_id: UUID) -> None:
-    result = delete_products(db, store_id, [product_id])
-    if result.kept:
-        raise Conflict(
-            f'"{result.kept[0]}" has sales or stock history, so it can\'t be deleted. '
-            "Archive it instead."
-        )
-    if not result.deleted:
+    if not delete_products(db, store_id, [product_id]).deleted:
         raise NotFound("Product not found")
 
 
@@ -379,9 +385,7 @@ def catalog_for_store(db: Session, store_id: UUID) -> list[tuple[CatalogItem, bo
     """Every starter item, with whether the store has an active product of that name and
     whether it has an archived one."""
     archived_by_name = dict(
-        db.execute(
-            select(func.lower(Product.name), Product.archived).where(Product.store_id == store_id)
-        ).all()
+        db.execute(select(func.lower(Product.name), Product.archived).where(_live(store_id))).all()
     )
     rows = []
     for item in load_catalog().items:
@@ -409,10 +413,10 @@ def import_catalog(db: Session, store_id: UUID, keys: list[str]) -> ImportOut:
     archived_by_name = {
         product.name.lower(): product
         for product in db.scalars(
-            select(Product).where(Product.store_id == store_id, Product.archived.is_(True))
+            select(Product).where(_live(store_id), Product.archived.is_(True))
         )
     }
-    names = set(db.scalars(select(func.lower(Product.name)).where(Product.store_id == store_id)))
+    names = set(db.scalars(select(func.lower(Product.name)).where(_live(store_id))))
     used_aliases = set(
         db.scalars(select(ProductAlias.alias).where(ProductAlias.store_id == store_id))
     )
@@ -429,7 +433,11 @@ def import_catalog(db: Session, store_id: UUID, keys: list[str]) -> ImportOut:
             skipped.append(SkippedItem(key=key, name=item.name, reason="already in store"))
             continue
         product = Product(
-            store_id=store_id, name=item.name, category=item.category, base_unit=item.base_unit
+            store_id=store_id,
+            name=item.name,
+            category=item.category,
+            base_unit=item.base_unit,
+            low_stock_level=LOW_STOCK_DEFAULT,
         )
         for alias in item.aliases:
             if alias in used_aliases:

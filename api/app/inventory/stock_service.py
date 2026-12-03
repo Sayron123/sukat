@@ -33,7 +33,7 @@ from app.inventory.schemas import (
     TransactionOut,
     TransactionSummaryOut,
 )
-from app.products.constants import PAGE_SIZE
+from app.products.constants import LOW_STOCK_DEFAULT, PAGE_SIZE
 from app.products.models import Product, ProductAlias
 from app.products.pricing import priced_line
 from app.products.units import UnitConversionError, convert, is_unit_word, normalize_unit
@@ -137,7 +137,9 @@ def _get_or_create_product(db: Session, store_id: UUID, new: NewProductIn) -> Pr
     def find() -> Product | None:
         return db.scalar(
             select(Product).where(
-                Product.store_id == store_id, func.lower(Product.name) == new.name.lower()
+                Product.store_id == store_id,
+                Product.deleted_at.is_(None),
+                func.lower(Product.name) == new.name.lower(),
             )
         )
 
@@ -146,7 +148,11 @@ def _get_or_create_product(db: Session, store_id: UUID, new: NewProductIn) -> Pr
         try:
             with db.begin_nested():
                 product = Product(
-                    store_id=store_id, name=new.name, category=new.category, base_unit=new.base_unit
+                    store_id=store_id,
+                    name=new.name,
+                    category=new.category,
+                    base_unit=new.base_unit,
+                    low_stock_level=LOW_STOCK_DEFAULT,
                 )
                 db.add(product)
         except IntegrityError:

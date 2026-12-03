@@ -134,7 +134,7 @@ def test_archive_hides_from_list_and_unarchive_restores(api, manager):
 
 def test_low_stock_filter(api, db, manager):
     low = make_product(api, manager, name="Low", low_stock_level="5")
-    make_product(api, manager, name="No level")
+    make_product(api, manager, name="No level", low_stock_level=None)
     ok = make_product(api, manager, name="Plenty", low_stock_level="5")
     db.execute(update(Product).where(Product.id == ok["id"]).values(stock_qty=50))
     db.commit()
@@ -168,6 +168,12 @@ def test_out_of_stock_filter_and_counts(api, db, manager):
 
 def test_counts_need_sign_in(api):
     assert api.get("/products/counts").status_code == 401
+
+
+def test_low_stock_alert_starts_at_one_and_can_be_turned_off(api, manager):
+    assert make_product(api, manager, name="Default")["low_stock_level"] == "1.000"
+    off = make_product(api, manager, name="Off", low_stock_level=None)
+    assert off["low_stock_level"] is None
 
 
 def test_catalog_lists_items_and_marks_imported(api, manager):
