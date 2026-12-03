@@ -10,7 +10,7 @@ import { Badge, Card, Chip, Field, Pager, Select } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
 import { type RangeKey, dayLabel, rangeFor, storeDate } from "@/lib/dates";
 import { formatPeso, formatTime } from "@/lib/format";
-import { TXN_BADGE, TXN_TITLE } from "@/lib/labels";
+import { TXN_TITLE } from "@/lib/labels";
 import type { TransactionPage, TransactionSummary, TransactionType } from "@/lib/types";
 
 import { HistoryRowsSkeleton } from "./history-skeleton";
@@ -199,7 +199,7 @@ function Row({ t }: { t: TransactionSummary }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <b className="text-base text-text">{TXN_TITLE[t.type]}</b>
-            {voided ? <Badge tone="red">Voided</Badge> : <Badge>{TXN_BADGE[t.type]}</Badge>}
+            {voided && <Badge tone="red">Voided</Badge>}
           </div>
           <small className="mt-[5px] block truncate text-sm text-muted">{time}</small>
         </div>
@@ -207,9 +207,11 @@ function Row({ t }: { t: TransactionSummary }) {
           <strong className="block text-base text-text">
             {SIGN[t.type]} {t.item_count} item{t.item_count === 1 ? "" : "s"}
           </strong>
-          <small className={`mt-[5px] block text-sm ${voided ? "text-subtle line-through" : "text-muted"}`}>
-            {formatPeso(t.total_centavos)}
-          </small>
+          {t.total_centavos > 0 && (
+            <small className={`mt-[5px] block text-sm ${voided ? "text-subtle line-through" : "text-muted"}`}>
+              {formatPeso(t.total_centavos)}
+            </small>
+          )}
         </div>
       </Link>
     </li>
