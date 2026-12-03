@@ -417,6 +417,7 @@ def transaction_view(db: Session, txn: Transaction) -> TransactionOut:
                 line_no=item.line_no,
                 product_id=item.product_id,
                 product_name=products[item.product_id].name,
+                product_price_centavos=products[item.product_id].price_centavos,
                 base_unit=products[item.product_id].base_unit,
                 qty=item.qty,
                 unit=item.unit,

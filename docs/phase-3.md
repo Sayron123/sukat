@@ -88,6 +88,7 @@ In **one** database transaction:
 - **A repeat sent at the same moment** waits on the unique key and then gets the first save's answer.
 - **Alias learning** — if a **manager or secretary** changes a line to another product, the item's written name (like "pakong 4 pulgada") becomes an alias. Next time the AI and the search find it. The text comes from the stored scan, not from the phone, and an alias that belongs to another product is never taken. A **member's** save never creates aliases (aliases change how every later scan matches, like editing a product), but the stock-in still saves.
 - **Members can scan and save stock-in** for existing products. Only managers and secretaries can create products (same rule as Phase 2).
+- **Each saved item shows its product's selling price** (`product_price_centavos`, the price now, not when it was saved). It is `null` when the product has no price, so right after a stock-in the app can ask for the missing prices.
 
 ## Step 6 — Tests
 
