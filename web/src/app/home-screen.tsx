@@ -132,17 +132,19 @@ export function HomeScreen() {
                       {t.item_count} item{t.item_count === 1 ? "" : "s"} · {formatShortWhen(t.created_at)}
                     </small>
                   </span>
-                  <span className="shrink-0 text-right">
-                    <strong
-                      className={`block text-base font-bold ${
-                        voided ? "text-subtle line-through" : sale ? "text-green-text" : "text-text"
-                      }`}
-                    >
-                      {sale && !voided ? "+" : ""}
-                      {formatPeso(t.total_centavos)}
-                    </strong>
-                    {AMOUNT_NOTE[t.type] && <small className="text-xs text-muted">{AMOUNT_NOTE[t.type]}</small>}
-                  </span>
+                  {t.total_centavos > 0 && (
+                    <span className="shrink-0 text-right">
+                      <strong
+                        className={`block text-base font-bold ${
+                          voided ? "text-subtle line-through" : sale ? "text-green-text" : "text-text"
+                        }`}
+                      >
+                        {sale && !voided ? "+" : ""}
+                        {formatPeso(t.total_centavos)}
+                      </strong>
+                      {AMOUNT_NOTE[t.type] && <small className="text-xs text-muted">{AMOUNT_NOTE[t.type]}</small>}
+                    </span>
+                  )}
                 </Link>
               </li>
             );
@@ -226,16 +228,10 @@ function NeedsYouCard({ low, toReview }: { low: Count; toReview: Count }) {
     );
   }
 
-  const total = (low === "error" ? 0 : low.n) + (toReview === "error" ? 0 : toReview.n);
-  const more = toReview !== "error" && toReview.more;
   return (
     <div className={`${needsCardClass} flex flex-col gap-2 p-3`}>
       <div className="px-1 pt-1">
-        <h2 className="text-[17px] font-bold text-text">
-          {total > 0
-            ? `${formatCount(total, more)} ${total === 1 && !more ? "thing needs" : "things need"} you`
-            : "Something needs you"}
-        </h2>
+        <h2 className="text-[17px] font-bold text-text">Needs you</h2>
         <p className="text-[13px] text-muted">Tap one to fix it.</p>
       </div>
       <ul className="flex flex-col gap-2">
