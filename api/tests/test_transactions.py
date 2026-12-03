@@ -663,3 +663,30 @@ def test_database_refuses_movement_pointing_at_another_stores_line(api, db, mana
         db.flush()
     assert "fk_stock_movements_transaction_item_id_transaction_items" in str(e.value)
     db.rollback()
+
+
+def test_items_show_the_product_price_so_the_app_can_ask_for_missing_ones(api, manager):
+    priced = make_product(api, manager, name="Priced", price_centavos=25000)
+    unpriced = make_product(api, manager, name="Unpriced")
+    res = api.post(
+        "/transactions",
+        json={
+            "client_request_id": _rid(),
+            "type": "stock_in",
+            "lines": [
+                {"product_id": priced["id"], "qty": "2", "unit": "bag"},
+                {"product_id": unpriced["id"], "qty": "3", "unit": "bag"},
+            ],
+        },
+        headers=manager,
+    )
+    assert res.status_code == 201, res.text
+    prices = {i["product_name"]: i["product_price_centavos"] for i in res.json()["items"]}
+    assert prices == {"Priced": 25000, "Unpriced": None}
+
+    api.patch(f"/products/{unpriced['id']}", json={"price_centavos": 12000}, headers=manager)
+    detail = api.get(f"/transactions/{res.json()['id']}", headers=manager).json()
+    assert {i["product_name"]: i["product_price_centavos"] for i in detail["items"]} == {
+        "Priced": 25000,
+        "Unpriced": 12000,
+    }

@@ -63,6 +63,7 @@ class TransactionItemOut(BaseModel):
     line_no: int
     product_id: UUID
     product_name: str
+    product_price_centavos: int | None
     base_unit: str
     qty: Decimal
     unit: str
