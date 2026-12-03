@@ -195,7 +195,7 @@ export function StockList() {
         />
 
         <div
-          className="-mx-5 mt-4 mb-3 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]"
+          className="-mx-5 mt-4 mb-3 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]"
           role="group"
           aria-label="Category"
         >
@@ -209,7 +209,7 @@ export function StockList() {
           ))}
         </div>
 
-        <div className="-mx-5 mb-[22px] flex items-center gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
+        <div className="-mx-5 mb-[22px] flex items-center gap-2 overflow-x-auto px-5 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]">
           <ArchivedPill
             ids={archived}
             busy={busy}
@@ -267,7 +267,7 @@ export function StockList() {
         </Card>
       ) : (
         <div className="flex flex-col gap-3">
-          <ul className="flex flex-col gap-3">
+          <ul className="stagger flex flex-col gap-3">
             {data.items.map((p) => (
               <StockRow
                 key={p.id}
@@ -340,11 +340,10 @@ function StockRow({
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-[7px]">
-          <b className="min-w-0 text-base text-text">{p.name}</b>
+        <b className="block text-base leading-snug text-text">{p.name}</b>
+        <small className="mt-[5px] flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
           <StockBadge qty={p.stock_qty} low={p.is_low_stock} />
-        </p>
-        <small className="mt-[5px] block text-sm text-muted">
+          <span>
           {p.category} ·{" "}
           {p.price_centavos !== null ? (
             `${formatPeso(p.price_centavos)}/${unitLabel(p.base_unit)}`
@@ -353,6 +352,7 @@ function StockRow({
           ) : (
             formatPeso(null)
           )}
+          </span>
         </small>
       </div>
       <div className="min-w-[62px] shrink-0 text-right">
@@ -371,7 +371,7 @@ function StockRow({
           type="button"
           aria-pressed={selected}
           onClick={onToggle}
-          className={`block w-full rounded-card text-left ${selected ? "ring-2 ring-text" : ""}`}
+          className={`block w-full rounded-card text-left press ${selected ? "ring-2 ring-text" : ""}`}
         >
           {card}
         </button>
@@ -383,7 +383,7 @@ function StockRow({
       <Link
         href={`/stock/${p.id}`}
         draggable={false}
-        className={`block rounded-card hover:bg-surface ${press ? "select-none [-webkit-touch-callout:none]" : ""}`}
+        className={`block rounded-card press hover:bg-surface ${press ? "select-none [-webkit-touch-callout:none]" : ""}`}
         {...press}
       >
         {card}

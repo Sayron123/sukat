@@ -121,10 +121,10 @@ export function MoreMenu() {
           {g.title && (
             <h2 className="mb-2 px-1 text-xs font-bold tracking-[0.06em] text-muted uppercase">{g.title}</h2>
           )}
-          <ul className="overflow-hidden rounded-card border border-border bg-surface">
+          <ul className="stagger overflow-hidden rounded-card border border-border bg-surface">
             {g.items.map((i, n) => (
               <li key={i.href} className={n > 0 ? "border-t border-border" : ""}>
-                <Link href={i.href} className="flex min-h-15 items-center gap-3.5 px-4 py-2.5 text-text hover:bg-border/40">
+                <Link href={i.href} className="flex min-h-15 items-center gap-3.5 px-4 py-2.5 text-text transition-colors duration-150 hover:bg-border/40 active:bg-border/60">
                   <Icon name={i.icon} size={22} />
                   <span className="min-w-0 flex-1">
                     <b className="block text-base">{i.title}</b>
