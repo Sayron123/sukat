@@ -192,6 +192,7 @@ export type TransactionItem = {
   line_no: number;
   product_id: string;
   product_name: string;
+  product_price_centavos?: number | null;
   base_unit: string;
   qty: string;
   unit: string;
