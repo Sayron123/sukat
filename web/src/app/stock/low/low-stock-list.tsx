@@ -35,10 +35,10 @@ export function LowStockList() {
           </MascotMessage>
         </Card>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="stagger flex flex-col gap-3">
           {items.map((p) => (
             <li key={p.product_id}>
-              <Link href={`/stock/${p.product_id}`} className="block rounded-card">
+              <Link href={`/stock/${p.product_id}`} className="block rounded-card press">
                 <Card className="flex min-h-[88px] items-center gap-2 hover:bg-surface">
                   <div className="min-w-0 flex-1">
                     <b className="block text-base leading-snug text-text">{p.name}</b>

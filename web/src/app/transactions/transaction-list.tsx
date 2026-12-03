@@ -161,7 +161,7 @@ export function TransactionList() {
           {groupByDay(data.items).map(([day, rows]) => (
             <section key={day}>
               <h2 className="mt-2 mb-2 text-[13px] font-bold text-subtle uppercase">{dayLabel(day)}</h2>
-              <ul className="mb-5 border-t border-border">
+              <ul className="stagger mb-5 border-t border-border">
                 {rows.map((t) => (
                   <Row key={t.id} t={t} />
                 ))}
@@ -194,7 +194,7 @@ function Row({ t }: { t: TransactionSummary }) {
     <li>
       <Link
         href={`/transactions/${t.id}`}
-        className="flex min-h-[82px] items-center gap-2 border-b border-border py-[11px]"
+        className="flex min-h-[82px] items-center gap-2 border-b border-border py-[11px] press"
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">

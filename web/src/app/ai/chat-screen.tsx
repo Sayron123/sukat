@@ -128,13 +128,13 @@ function Chat() {
           <p className="mx-auto mt-2 mb-6 max-w-72 text-[15px] leading-snug text-muted">
             Ask about sales, products, or stock. I answer from your store records.
           </p>
-          <div className="flex flex-col gap-2.5 text-left" role="group" aria-label="Suggested questions">
+          <div className="stagger flex flex-col gap-2.5 text-left" role="group" aria-label="Suggested questions">
             {SUGGESTIONS.map((q) => (
               <button
                 key={q}
                 type="button"
                 onClick={() => ask(q)}
-                className="flex min-h-14 items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 text-base font-bold text-text hover:bg-border/40"
+                className="flex min-h-14 items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 text-base font-bold text-text press hover:bg-border/40"
               >
                 {q}
                 <Icon name="chevron" size={20} className="text-muted" />

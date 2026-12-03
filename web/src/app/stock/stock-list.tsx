@@ -267,7 +267,7 @@ export function StockList() {
         </Card>
       ) : (
         <div className="flex flex-col gap-3">
-          <ul className="flex flex-col gap-3">
+          <ul className="stagger flex flex-col gap-3">
             {data.items.map((p) => (
               <StockRow
                 key={p.id}
@@ -371,7 +371,7 @@ function StockRow({
           type="button"
           aria-pressed={selected}
           onClick={onToggle}
-          className={`block w-full rounded-card text-left ${selected ? "ring-2 ring-text" : ""}`}
+          className={`block w-full rounded-card text-left press ${selected ? "ring-2 ring-text" : ""}`}
         >
           {card}
         </button>
@@ -383,7 +383,7 @@ function StockRow({
       <Link
         href={`/stock/${p.id}`}
         draggable={false}
-        className={`block rounded-card hover:bg-surface ${press ? "select-none [-webkit-touch-callout:none]" : ""}`}
+        className={`block rounded-card press hover:bg-surface ${press ? "select-none [-webkit-touch-callout:none]" : ""}`}
         {...press}
       >
         {card}
