@@ -89,11 +89,11 @@ export function PriceStep({ txn, onDone }: { txn: Transaction; onDone: () => voi
                 <p className="mt-0.5 font-mono text-[11px] tracking-[0.06em] text-muted uppercase">
                   {item.unit_price_centavos !== null
                     ? `Paid ${formatPeso(item.unit_price_centavos)}/${unitLabel(item.unit)}`
-                    : `per ${unitLabel(item.base_unit)}`}
+                    : "No cost on the list"}
                 </p>
               </div>
               <div
-                className={`flex h-11 w-28 shrink-0 items-center overflow-hidden rounded-button border bg-background focus-within:ring-1 ${
+                className={`flex h-11 w-36 shrink-0 items-center overflow-hidden rounded-button border bg-background focus-within:ring-1 ${
                   bad ? "border-red focus-within:ring-red" : "border-line focus-within:border-text focus-within:ring-text"
                 }`}
               >
@@ -107,8 +107,9 @@ export function PriceStep({ txn, onDone }: { txn: Transaction; onDone: () => voi
                   disabled={saving}
                   value={prices[item.product_id] ?? ""}
                   onChange={(e) => setPrices({ ...prices, [item.product_id]: e.target.value })}
-                  className="h-full w-full min-w-0 bg-transparent pr-3 pl-1.5 text-right font-semibold text-text tabular-nums outline-none placeholder:text-subtle"
+                  className="h-full w-full min-w-0 bg-transparent pr-1 pl-1.5 text-right font-semibold text-text tabular-nums outline-none placeholder:text-subtle"
                 />
+                <span className="pr-3 text-sm text-muted select-none">/{unitLabel(item.base_unit)}</span>
               </div>
             </li>
           );
