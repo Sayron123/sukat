@@ -74,6 +74,7 @@ export function ProductDetail({ id }: { id: string }) {
       <PageHeader
         eyebrow={product.category}
         title={product.name}
+        wrap
         back={product.archived ? "/stock/archived" : "/stock"}
         action={
           canEdit && (
@@ -89,26 +90,23 @@ export function ProductDetail({ id }: { id: string }) {
           <Badge>Archived</Badge>
         </p>
       )}
-      <div className="mb-3 flex rounded-card bg-surface p-4">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm text-muted">In stock</p>
+      <div className="mb-3 rounded-card bg-surface p-4">
+        <p className="text-sm text-muted">In stock</p>
+        <p className="mt-1 flex items-baseline gap-2">
           <strong
-            className={`mt-1 block text-[40px] leading-none font-bold tracking-tight tabular-nums ${
+            className={`text-[40px] leading-none font-bold tracking-tight tabular-nums ${
               isOutOfStock(product.stock_qty) ? "text-red" : "text-text"
             }`}
           >
             {formatAvailableQty(product.stock_qty)}
           </strong>
-          {(isOutOfStock(product.stock_qty) || product.is_low_stock) && (
-            <p className="mt-2.5">
-              <StockBadge qty={product.stock_qty} low={product.is_low_stock} />
-            </p>
-          )}
-        </div>
-        <div className="ml-4 w-20 shrink-0 border-l border-border pl-4">
-          <p className="text-sm text-muted">Unit</p>
-          <p className="mt-1 truncate text-2xl leading-[40px] font-bold text-muted">{unit}</p>
-        </div>
+          <span className="text-lg font-semibold text-muted">{unit}</span>
+        </p>
+        {(isOutOfStock(product.stock_qty) || product.is_low_stock) && (
+          <p className="mt-2.5">
+            <StockBadge qty={product.stock_qty} low={product.is_low_stock} />
+          </p>
+        )}
       </div>
       <div className={`${canEdit ? "mb-3" : "mb-8"} grid grid-cols-2 gap-3`}>
         <Card>
