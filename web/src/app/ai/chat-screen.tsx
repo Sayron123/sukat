@@ -200,7 +200,7 @@ function Chat() {
             type="submit"
             aria-label="Send"
             disabled={!text.trim() || status.name === "loading"}
-            className="grid w-[52px] shrink-0 place-items-center rounded-card bg-accent text-white hover:bg-accent-pressed disabled:opacity-45"
+            className="grid w-[52px] shrink-0 place-items-center rounded-card bg-accent text-white transition-[background-color,color,transform] duration-150 hover:bg-accent-pressed active:scale-[.94] disabled:border disabled:border-border disabled:bg-surface disabled:text-subtle disabled:active:scale-100"
           >
             <Icon name="forward" size={22} />
           </button>
