@@ -37,6 +37,7 @@ import {
   toEditLine,
 } from "./lines";
 import { CropPhoto } from "./crop-photo";
+import { PriceStep, unpricedItems } from "./price-step";
 import { ReviewLineCard } from "./review-line";
 
 /** Words that differ between a delivery (stock in) and a sale. */
@@ -74,6 +75,7 @@ type Step =
   | { name: "reading"; photoKey: string; scanId?: string; error?: string }
   | { name: "failed"; scan: Scan }
   | { name: "review"; scan: Scan }
+  | { name: "price"; txn: Transaction }
   | { name: "done"; txn: Transaction };
 
 const POLL_MS = 3000;
@@ -269,10 +271,18 @@ export function ScanFlow({
             setReviewKey((k) => k + 1);
             showScan(scan, "");
           }}
-          onSaved={(txn) => setStep({ name: "done", txn })}
+          onSaved={(txn) =>
+            setStep(
+              txn.type === "stock_in" && canEditProducts(me?.role) && unpricedItems(txn).length > 0
+                ? { name: "price", txn }
+                : { name: "done", txn },
+            )
+          }
           onCancel={() => (exitHref ? router.push(exitHref) : setStep({ name: "pick" }))}
         />
       );
+    case "price":
+      return <PriceStep txn={step.txn} onDone={() => setStep({ name: "done", txn: step.txn })} />;
     case "done":
       return <Done txn={step.txn} mode={step.txn.type} onAgain={() => setStep({ name: "pick" })} />;
   }
