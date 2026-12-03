@@ -41,12 +41,12 @@ export function LowStockList() {
               <Link href={`/stock/${p.product_id}`} className="block rounded-card">
                 <Card className="flex min-h-[88px] items-center gap-2 hover:bg-surface">
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-[7px]">
-                      <b className="min-w-0 text-base text-text">{p.name}</b>
-                      <StockBadge qty={p.stock_qty} low />
-                    </p>
-                    <small className="mt-[5px] block text-sm text-muted">
-                      Alert at {formatQty(p.low_stock_level)} {unitLabel(p.base_unit)}
+                    <b className="block text-base leading-snug text-text">{p.name}</b>
+                    <small className="mt-[5px] flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+                      {isOutOfStock(p.stock_qty) && <StockBadge qty={p.stock_qty} low />}
+                      <span>
+                        Alert at {formatQty(p.low_stock_level)} {unitLabel(p.base_unit)}
+                      </span>
                     </small>
                   </div>
                   <div className="min-w-[62px] shrink-0 text-right">
