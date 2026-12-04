@@ -191,6 +191,7 @@ class FileRowOut(BaseModel):
     price_centavos: int | None
     status: Literal["new", "exists", "archived", "error"]
     message: str | None = None
+    missing: list[str] = []
 
 
 class FileReadOut(BaseModel):

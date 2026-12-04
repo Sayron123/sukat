@@ -53,6 +53,12 @@ def test_parse_xlsx_and_defaults():
     assert all(r.category == "Others" and r.base_unit == "pc" for r in rows)
 
 
+def test_parse_lists_missing_columns():
+    rows = parse(b"name,category,unit,qty,price\nA,Cement,bag,1,10\nB,,,,\nC,Steel,pc,,5\n")
+    assert [r.missing for r in rows] == [[], ["Category", "Unit", "Qty", "Price"], ["Qty"]]
+    assert parse(b"name\nA\n")[0].missing == ["Category", "Unit", "Qty", "Price"]
+
+
 def test_parse_semicolon_csv_and_blank_rows():
     rows = parse(b"\nname;qty\nNail 2in;1,5\n;\n")
     assert len(rows) == 1

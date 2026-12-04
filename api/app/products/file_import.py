@@ -5,7 +5,7 @@ import io
 import re
 import zipfile
 from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, cast
 
@@ -22,6 +22,8 @@ MAX_NAME = 160
 MAX_UNIT = 20
 MAX_PRICE_CENTAVOS = 999_999_999
 MAX_QTY = Decimal("999999999.999")
+
+OPTIONAL = (("category", "Category"), ("unit", "Unit"), ("qty", "Qty"), ("price", "Price"))
 
 HEADERS: dict[str, set[str]] = {
     "name": {"name", "product", "product name", "item", "item name", "items", "pangalan"},
@@ -55,6 +57,7 @@ class ParsedRow:
     qty: Decimal | None
     price_centavos: int | None
     error: str | None
+    missing: list[str] = field(default_factory=list)
 
 
 def decode(data: str) -> bytes:
@@ -118,9 +121,9 @@ def _columns(header: list[Any]) -> dict[str, int]:
     found: dict[str, int] = {}
     for i, value in enumerate(header):
         key = _cell(value).lower().rstrip(":")
-        for field, words in HEADERS.items():
-            if key in words and field not in found:
-                found[field] = i
+        for column, words in HEADERS.items():
+            if key in words and column not in found:
+                found[column] = i
     return found
 
 
@@ -210,6 +213,7 @@ def parse(raw: bytes) -> list[ParsedRow]:
                 price_centavos=None,
                 error=None,
             )
+            row.missing = [label for key, label in OPTIONAL if not _get(values, cols, key)]
             row.qty, qty_error = _read(_qty, _get(values, cols, "qty"), "Qty")
             row.price_centavos, price_error = _read(_price, _get(values, cols, "price"), "Price")
             row.error = qty_error or price_error
