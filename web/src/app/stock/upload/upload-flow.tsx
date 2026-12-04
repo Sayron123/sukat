@@ -6,15 +6,13 @@ import { useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { MascotMessage } from "@/components/mascot";
 import { PageHeader } from "@/components/page-header";
-import { Badge, Button, Card, Chip, buttonClass, ghostButtonClass } from "@/components/ui";
+import { Badge, Button, Card, buttonClass, ghostButtonClass } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
 import { formatPeso, formatQty, unitLabel } from "@/lib/format";
 import { newRequestId } from "@/lib/request-id";
 import type { FileRow, FileSaveResult } from "@/lib/types";
 
 import { MAX_FILE_BYTES, fileToBase64 } from "./read-file";
-
-type PriceKind = "selling" | "cost";
 
 const STATUS_BADGE = {
   new: null,
@@ -51,7 +49,6 @@ export function UploadFlow() {
   const input = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [rows, setRows] = useState<FileRow[] | null>(null);
-  const [kind, setKind] = useState<PriceKind>("selling");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<FileSaveResult | null>(null);
@@ -91,12 +88,11 @@ export function UploadFlow() {
     setRows(null);
     setFileName(null);
     setError(null);
-    setKind("selling");
   }
 
   const ready = rows?.filter((r) => r.status === "new") ?? [];
   const errors = rows?.filter((r) => r.status === "error").length ?? 0;
-  const hasPrices = ready.some((r) => r.price_centavos !== null);
+  const costOnly = ready.some((r) => r.cost_centavos !== null && r.price_centavos === null);
 
   async function save() {
     setBusy(true);
@@ -106,12 +102,12 @@ export function UploadFlow() {
         method: "POST",
         body: JSON.stringify({
           client_request_id: requestId,
-          price_kind: kind,
           rows: ready.map((r) => ({
             name: r.name,
             category: r.category,
             base_unit: r.base_unit,
             qty: r.qty,
+            cost_centavos: r.cost_centavos,
             price_centavos: r.price_centavos,
           })),
         }),
@@ -133,9 +129,9 @@ export function UploadFlow() {
             {result.stocked > 0 && `${result.stocked} came in with stock. `}
             {result.skipped.length > 0 && `${result.skipped.length} skipped because they were already there.`}
           </MascotMessage>
-          {kind === "cost" && hasPrices && (
+          {costOnly && (
             <p className="mt-3 text-sm text-muted">
-              Prices were saved as your cost. Tap <b className="text-accent-text">Add price</b> on each product to set
+              Some products have no selling price yet. Tap <b className="text-accent-text">Add price</b> on each product to set
               its selling price.
             </p>
           )}
@@ -180,7 +176,7 @@ export function UploadFlow() {
           <div>
             <p className="text-xs font-bold tracking-[0.06em] text-muted uppercase">Columns</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {["Name", "Category", "Unit", "Qty", "Price"].map((h) => (
+              {["Name", "Category", "Unit", "Qty", "Cost", "Selling price"].map((h) => (
                 <span key={h} className="rounded-full bg-background px-3 py-1 text-sm font-semibold text-text">
                   {h}
                 </span>
@@ -252,27 +248,6 @@ export function UploadFlow() {
             })}
           </div>
 
-          {hasPrices && (
-            <section className="mb-4 rounded-card bg-surface p-4" aria-labelledby="price-kind">
-              <h2 id="price-kind" className="font-bold text-text">
-                The prices in this file are:
-              </h2>
-              <div className="mt-3 flex gap-2" role="group" aria-labelledby="price-kind">
-                <Chip selected={kind === "selling"} onClick={() => setKind("selling")}>
-                  Selling price
-                </Chip>
-                <Chip selected={kind === "cost"} onClick={() => setKind("cost")}>
-                  My cost
-                </Chip>
-              </div>
-              <p className="mt-2 text-sm text-muted">
-                {kind === "selling"
-                  ? "Saved as each product's selling price."
-                  : "Saved on the stock-in as what you paid. You add selling prices after."}
-              </p>
-            </section>
-          )}
-
           <ul key={filter} className="stagger flex flex-col gap-2">
             {(filter === "all" ? rows : rows.filter((r) => group(r) === filter)).map((r) => (
               <li key={r.row}>
@@ -307,7 +282,13 @@ function FileRowCard({ row: r }: { row: FileRow }) {
       ? ({ tone: "amber", text: missingText(r.missing) } as const)
       : STATUS_BADGE[r.status];
   const tint = group(r);
-  const price = r.price_centavos !== null ? `${formatPeso(r.price_centavos)}/${unitLabel(r.base_unit)}` : "No price";
+  const details = [
+    r.category,
+    r.cost_centavos !== null ? `Cost ${formatPeso(r.cost_centavos)}` : null,
+    r.price_centavos !== null ? `Sell ${formatPeso(r.price_centavos)}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <Card
       className={`flex min-h-[88px] items-center gap-2 ${
@@ -325,7 +306,7 @@ function FileRowCard({ row: r }: { row: FileRow }) {
             </span>
           ) : (
             <span>
-              {r.category} · {price}
+              {details}
             </span>
           )}
         </small>

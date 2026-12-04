@@ -344,6 +344,7 @@ export interface FileRow {
   category: string;
   base_unit: string;
   qty: string | null;
+  cost_centavos: number | null;
   price_centavos: number | null;
   status: FileRowStatus;
   message: string | null;

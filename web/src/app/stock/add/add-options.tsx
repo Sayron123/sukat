@@ -50,7 +50,7 @@ export function AddOptions() {
               <th scope="col" className="w-[46%] px-3 py-2.5 font-bold">Product</th>
               <th scope="col" className="px-1 py-2.5 text-right font-bold">Qty</th>
               <th scope="col" className="px-2 py-2.5 font-bold">Unit</th>
-              <th scope="col" className="px-3 py-2.5 text-right font-bold">Price</th>
+              <th scope="col" className="px-3 py-2.5 text-right font-bold">Cost</th>
             </tr>
           </thead>
           <tbody>
@@ -67,7 +67,7 @@ export function AddOptions() {
         <ul className="mt-4 flex flex-col gap-2 text-sm text-muted">
           <li className="flex gap-2">
             <Icon name="check" size={18} className="mt-px shrink-0 text-green-text" />
-            Only the product name is required. Qty and Price can be blank.
+            Only the product name is required. In a file, you can also add a Selling price column.
           </li>
           <li className="flex gap-2">
             <Icon name="check" size={18} className="mt-px shrink-0 text-green-text" />
