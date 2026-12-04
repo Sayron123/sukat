@@ -347,7 +347,6 @@ export interface FileRow {
   price_centavos: number | null;
   status: FileRowStatus;
   message: string | null;
-  warning: string | null;
 }
 
 export interface FileSaveResult {

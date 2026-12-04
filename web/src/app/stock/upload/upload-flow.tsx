@@ -10,14 +10,15 @@ import { Badge, Button, Card, Chip, buttonClass, ghostButtonClass } from "@/comp
 import { ApiError, api } from "@/lib/api-client";
 import { formatPeso, formatQty, unitLabel } from "@/lib/format";
 import { newRequestId } from "@/lib/request-id";
-import type { FileRow, FileSaveResult } from "@/lib/types";
+import { CATEGORIES, type Category, type FileRow, type FileSaveResult } from "@/lib/types";
 
 import { MAX_FILE_BYTES, fileToBase64 } from "./read-file";
 
 type PriceKind = "selling" | "cost";
 
 const STATUS_BADGE = {
-  exists: { tone: "neutral", text: "Already added" },
+  new: { tone: "green", text: "New" },
+  exists: null,
   archived: { tone: "amber", text: "Archived" },
   error: { tone: "red", text: "Fix in file" },
 } as const;
@@ -65,6 +66,18 @@ export function UploadFlow() {
     }
   }
 
+  function reset() {
+    setResult(null);
+    setRows(null);
+    setFileName(null);
+    setError(null);
+    setKind("selling");
+  }
+
+  function setCategory(row: number, category: Category) {
+    setRows((all) => all?.map((r) => (r.row === row ? { ...r, category } : r)) ?? null);
+  }
+
   const ready = rows?.filter((r) => r.status === "new") ?? [];
   const hasPrices = ready.some((r) => r.price_centavos !== null);
 
@@ -98,7 +111,7 @@ export function UploadFlow() {
     return (
       <>
         <PageHeader eyebrow="Products" title="Upload a file" back="/stock/add" />
-        <Card className="text-center">
+        <Card className="animate-rise text-center">
           <MascotMessage emote="success" title={`Added ${result.created} product${result.created === 1 ? "" : "s"}`}>
             {result.stocked > 0 && `${result.stocked} came in with stock. `}
             {result.skipped.length > 0 && `${result.skipped.length} skipped because they were already there.`}
@@ -109,9 +122,15 @@ export function UploadFlow() {
               its selling price.
             </p>
           )}
-          <Link href="/stock" className={`${buttonClass()} mt-4`}>
-            Go to Stock
-          </Link>
+          <div className="mt-4 flex flex-col gap-2">
+            <Link href="/stock" className={`${buttonClass()} press`}>
+              Go to Stock
+            </Link>
+            <button type="button" onClick={reset} className={`${ghostButtonClass} press`}>
+              <Icon name="upload" size={20} />
+              Upload another file
+            </button>
+          </div>
         </Card>
       </>
     );
@@ -173,15 +192,23 @@ export function UploadFlow() {
 
       {rows && (
         <>
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <p className="min-w-0 truncate text-sm text-muted">{fileName}</p>
+          <div className="mb-4 flex animate-rise items-center gap-3 rounded-card border border-border bg-surface py-2 pr-2 pl-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-button bg-background text-accent-text">
+              <Icon name="file" size={20} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px] font-bold text-text">{fileName}</p>
+              <p className="text-[13px] text-muted">
+                {rows.length} row{rows.length === 1 ? "" : "s"} · {ready.length} new
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => input.current?.click()}
               disabled={busy}
-              className="min-h-11 shrink-0 px-1 text-sm font-bold text-accent-text"
+              className="h-11 shrink-0 rounded-button px-3 text-sm font-bold text-accent-text press-sm hover:bg-background disabled:opacity-50"
             >
-              Choose another
+              {busy ? "Reading…" : "Choose another"}
             </button>
           </div>
 
@@ -206,39 +233,12 @@ export function UploadFlow() {
             </section>
           )}
 
-          <ul className="flex flex-col gap-2">
-            {rows.map((r) => {
-              const badge = r.status === "new" ? null : STATUS_BADGE[r.status];
-              return (
-                <li key={r.row}>
-                  <Card className={`flex items-center gap-3 ${badge ? "opacity-70" : ""}`}>
-                    <div className="min-w-0 flex-1">
-                      <b className="block leading-snug text-text">{r.name}</b>
-                      <small className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-                        {badge && <Badge tone={badge.tone}>{badge.text}</Badge>}
-                        <span>
-                          {r.status === "error"
-                            ? `Row ${r.row}: ${r.message}`
-                            : [
-                                r.category,
-                                r.qty !== null ? `${formatQty(r.qty)} ${unitLabel(r.base_unit)}` : unitLabel(r.base_unit),
-                                r.price_centavos !== null ? formatPeso(r.price_centavos) : null,
-                              ]
-                                .filter(Boolean)
-                                .join(" · ")}
-                        </span>
-                      </small>
-                      {r.status === "new" && r.warning && (
-                        <p className="mt-2 flex items-start gap-1.5 rounded-button bg-amber-soft px-2.5 py-1.5 text-[13px] font-semibold text-amber-text">
-                          <Icon name="alert" size={16} className="mt-px shrink-0" />
-                          {r.warning}
-                        </p>
-                      )}
-                    </div>
-                  </Card>
-                </li>
-              );
-            })}
+          <ul className="stagger flex flex-col gap-2">
+            {rows.map((r) => (
+              <li key={r.row}>
+                <FileRowCard row={r} onCategory={(c) => setCategory(r.row, c)} />
+              </li>
+            ))}
           </ul>
 
           <div className="sticky bottom-0 -mx-5 mt-4 bg-background px-5 pt-3 pb-5">
@@ -253,5 +253,56 @@ export function UploadFlow() {
         </>
       )}
     </>
+  );
+}
+
+function FileRowCard({ row: r, onCategory }: { row: FileRow; onCategory: (c: Category) => void }) {
+  const badge = STATUS_BADGE[r.status];
+  const price = r.price_centavos !== null ? `${formatPeso(r.price_centavos)}/${unitLabel(r.base_unit)}` : "No price";
+  return (
+    <Card className={`flex min-h-[88px] items-center gap-2 ${r.status === "new" ? "" : "opacity-60"}`}>
+      <div className="min-w-0 flex-1">
+        <b className="block text-base leading-snug text-text">{r.name}</b>
+        <small className="mt-[5px] flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+          {badge && <Badge tone={badge.tone}>{badge.text}</Badge>}
+          {r.status === "error" ? (
+            <span>
+              Row {r.row}: {r.message}
+            </span>
+          ) : r.status === "new" ? (
+            <span className="flex items-center gap-1.5">
+              <span className="relative inline-flex">
+                <select
+                  aria-label={`Category for ${r.name}`}
+                  value={r.category}
+                  onChange={(e) => onCategory(e.target.value as Category)}
+                  className="h-7 field-sizing-content appearance-none rounded-full border border-line bg-background pr-7 pl-2.5 text-[13px] font-bold text-text outline-none press-sm focus:border-text"
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <Icon name="down" size={14} className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2" />
+              </span>
+              · {price}
+            </span>
+          ) : (
+            <span>
+              {r.category} · {price}
+            </span>
+          )}
+        </small>
+      </div>
+      {r.status !== "error" && (
+        <div className="min-w-[62px] shrink-0 text-right">
+          <strong className="block text-[26px] leading-none font-bold text-text">
+            {r.qty !== null ? formatQty(r.qty) : "0"}
+          </strong>
+          <span className="text-[13px] text-muted">{unitLabel(r.base_unit)}</span>
+        </div>
+      )}
+    </Card>
   );
 }
