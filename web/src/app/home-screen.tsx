@@ -74,7 +74,7 @@ export function HomeScreen() {
       <Link
         href="/transactions?range=today&type=sale"
         aria-label="Today's sales, open the list"
-        className="mb-4 block rounded-card border border-border bg-surface p-4 text-text hover:bg-border/40"
+        className="mb-4 block rounded-card border border-border bg-surface p-4 text-text press hover:bg-border/40 motion-safe:animate-rise"
       >
         <span className="flex items-center justify-between text-sm font-semibold text-muted">
           <span>Today’s sales</span>
@@ -109,13 +109,13 @@ export function HomeScreen() {
           <MascotMessage emote="empty">No sales or deliveries yet. Scan a receipt to get started.</MascotMessage>
         </Card>
       ) : (
-        <ul className="overflow-hidden rounded-card border border-border bg-surface">
+        <ul className="stagger overflow-hidden rounded-card border border-border bg-surface">
           {recent.items.slice(0, RECENT).map((t, i) => {
             const voided = t.status === "voided";
             const sale = t.type === "sale";
             return (
               <li key={t.id} className={i > 0 ? "mx-4 border-t border-border" : "mx-4"}>
-                <Link href={`/transactions/${t.id}`} className="-mx-4 flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-border/40">
+                <Link href={`/transactions/${t.id}`} className="-mx-4 flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-border/40 active:bg-border/60">
                   <span
                     className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-background ${
                       sale && !voided ? "text-green-text" : "text-muted"
@@ -132,17 +132,19 @@ export function HomeScreen() {
                       {t.item_count} item{t.item_count === 1 ? "" : "s"} · {formatShortWhen(t.created_at)}
                     </small>
                   </span>
-                  <span className="shrink-0 text-right">
-                    <strong
-                      className={`block text-base font-bold ${
-                        voided ? "text-subtle line-through" : sale ? "text-green-text" : "text-text"
-                      }`}
-                    >
-                      {sale && !voided ? "+" : ""}
-                      {formatPeso(t.total_centavos)}
-                    </strong>
-                    {AMOUNT_NOTE[t.type] && <small className="text-xs text-muted">{AMOUNT_NOTE[t.type]}</small>}
-                  </span>
+                  {t.total_centavos > 0 && (
+                    <span className="shrink-0 text-right">
+                      <strong
+                        className={`block text-base font-bold ${
+                          voided ? "text-subtle line-through" : sale ? "text-green-text" : "text-text"
+                        }`}
+                      >
+                        {sale && !voided ? "+" : ""}
+                        {formatPeso(t.total_centavos)}
+                      </strong>
+                      {AMOUNT_NOTE[t.type] && <small className="text-xs text-muted">{AMOUNT_NOTE[t.type]}</small>}
+                    </span>
+                  )}
                 </Link>
               </li>
             );
@@ -183,7 +185,7 @@ function salesLine(sales: SalesSummary): string {
 
 type Count = { n: number; more: boolean } | "error" | null;
 
-const needsCardClass = "mb-6 rounded-card border border-border bg-surface";
+const needsCardClass = "mb-6 rounded-card border border-border bg-surface motion-safe:animate-rise [animation-delay:60ms]";
 
 const TONES = {
   red: { icon: "alert", tile: "bg-red-soft text-red" },
@@ -226,16 +228,10 @@ function NeedsYouCard({ low, toReview }: { low: Count; toReview: Count }) {
     );
   }
 
-  const total = (low === "error" ? 0 : low.n) + (toReview === "error" ? 0 : toReview.n);
-  const more = toReview !== "error" && toReview.more;
   return (
     <div className={`${needsCardClass} flex flex-col gap-2 p-3`}>
       <div className="px-1 pt-1">
-        <h2 className="text-[17px] font-bold text-text">
-          {total > 0
-            ? `${formatCount(total, more)} ${total === 1 && !more ? "thing needs" : "things need"} you`
-            : "Something needs you"}
-        </h2>
+        <h2 className="text-[17px] font-bold text-text">Needs you</h2>
         <p className="text-[13px] text-muted">Tap one to fix it.</p>
       </div>
       <ul className="flex flex-col gap-2">
@@ -243,7 +239,7 @@ function NeedsYouCard({ low, toReview }: { low: Count; toReview: Count }) {
           <li key={r.href}>
             <Link
               href={r.href}
-              className="flex min-h-15 items-center gap-3 rounded-button bg-background px-3 py-2 text-text hover:bg-border/40"
+              className="flex min-h-15 items-center gap-3 rounded-button bg-background px-3 py-2 text-text press hover:bg-border/40"
             >
               <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] ${TONES[r.tone].tile}`}>
                 <Icon name={TONES[r.tone].icon} size={20} />

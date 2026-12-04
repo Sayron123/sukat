@@ -2,16 +2,16 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { AppPage } from "@/components/app-page";
-import { Loading } from "@/components/ui";
 
 import { ProductDetail } from "./product-detail";
+import { ProductSkeleton } from "./product-skeleton";
 
 export const metadata: Metadata = { title: "Product · Sukat" };
 
 export default function ProductPage({ params }: PageProps<"/stock/[id]">) {
   return (
-    <AppPage>
-      <Suspense fallback={<Loading />}>
+    <AppPage fallback={<ProductSkeleton />}>
+      <Suspense fallback={<ProductSkeleton />}>
         <Loader params={params} />
       </Suspense>
     </AppPage>

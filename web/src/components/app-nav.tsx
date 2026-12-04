@@ -27,7 +27,7 @@ export function BottomNav({ active }: { active: Tab }) {
               <span className={active === t.key ? "font-extrabold" : ""}>{t.label}</span>
             </>
           );
-          const cls = "relative flex flex-col items-center justify-center gap-[3px] text-xs font-semibold";
+          const cls = "relative flex flex-col items-center justify-center gap-[3px] text-xs font-semibold press-sm";
           return t.href ? (
             <Link
               key={t.key}

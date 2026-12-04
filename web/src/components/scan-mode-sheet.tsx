@@ -61,7 +61,7 @@ export function ScanModeSheet({ open, onClose }: { open: boolean; onClose: () =>
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className="mx-auto mt-auto mb-0 w-full max-w-lg rounded-t-card bg-background text-text backdrop:bg-dark/40"
+      className="mx-auto mt-auto mb-0 w-full max-w-lg rounded-t-card bg-background text-text backdrop:bg-dark/40 open:motion-safe:animate-sheet-up backdrop:motion-safe:animate-fade-in"
     >
       <div className="flex flex-col gap-3 p-5">
         <h2 id="scan-mode-title" className="text-lg font-bold">
@@ -91,7 +91,7 @@ export function ScanModeSheet({ open, onClose }: { open: boolean; onClose: () =>
               {body}
             </div>
           ) : (
-            <Link key={o.href} href={o.href} onClick={onClose} className={`${cls} hover:bg-surface`}>
+            <Link key={o.href} href={o.href} onClick={onClose} className={`${cls} press hover:bg-surface`}>
               {body}
             </Link>
           );
