@@ -228,6 +228,12 @@ export function UploadFlow() {
                                 .join(" · ")}
                         </span>
                       </small>
+                      {r.status === "new" && r.warning && (
+                        <p className="mt-2 flex items-start gap-1.5 rounded-button bg-amber-soft px-2.5 py-1.5 text-[13px] font-semibold text-amber-text">
+                          <Icon name="alert" size={16} className="mt-px shrink-0" />
+                          {r.warning}
+                        </p>
+                      )}
                     </div>
                   </Card>
                 </li>
