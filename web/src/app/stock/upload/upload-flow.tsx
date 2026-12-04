@@ -23,11 +23,23 @@ const STATUS_BADGE = {
   error: { tone: "red", text: "Fix in file" },
 } as const;
 
-const LEGEND = [
-  { status: "new", text: "New", dot: "bg-green" },
-  { status: "archived", text: "Archived", dot: "bg-amber" },
-  { status: "error", text: "Fix in file", dot: "bg-red" },
+type Filter = "all" | "check" | "error";
+
+const FILTERS = [
+  { key: "all", text: "All", dot: null },
+  { key: "check", text: "Check", dot: "bg-amber" },
+  { key: "error", text: "Fix in file", dot: "bg-red" },
 ] as const;
+
+function group(r: FileRow): Filter {
+  if (r.status === "error") return "error";
+  if (r.status === "archived" || (r.status === "new" && r.missing.length > 0)) return "check";
+  return "all";
+}
+
+function missingText(missing: string[]): string {
+  return `No ${missing.map((m) => m.toLowerCase()).join(", ")}`;
+}
 
 const STEPS = [
   "Download the Excel template.",
@@ -44,6 +56,7 @@ export function UploadFlow() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<FileSaveResult | null>(null);
   const [requestId, setRequestId] = useState(newRequestId);
+  const [filter, setFilter] = useState<Filter>("all");
 
   async function pick(file: File | undefined) {
     if (!file) return;
@@ -51,6 +64,7 @@ export function UploadFlow() {
     setRows(null);
     setResult(null);
     setFileName(file.name);
+    setFilter("all");
     if (file.size > MAX_FILE_BYTES) {
       setError("The file is too big. Keep it under 500 KB.");
       return;
@@ -205,32 +219,38 @@ export function UploadFlow() {
                 {rows.length} row{rows.length === 1 ? "" : "s"}
               </p>
             </div>
+            <span className="h-10 w-px shrink-0 bg-border" aria-hidden />
             <button
               type="button"
               onClick={() => input.current?.click()}
               disabled={busy}
-              className="h-11 shrink-0 rounded-button px-3 text-sm font-bold text-accent-text press-sm hover:bg-background disabled:opacity-50"
+              className="h-11 shrink-0 rounded-button bg-accent px-3.5 text-sm font-bold text-white press-sm hover:bg-accent-pressed disabled:opacity-50"
             >
               {busy ? "Reading…" : "Change upload"}
             </button>
           </div>
 
-          <ul className="mb-4 flex flex-wrap gap-2" aria-label="Rows in this file">
-            {LEGEND.map(({ status, text, dot }) => {
-              const count = rows.filter((r) => r.status === status).length;
+          <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Show rows">
+            {FILTERS.map(({ key, text, dot }) => {
+              const count = key === "all" ? rows.length : rows.filter((r) => group(r) === key).length;
+              const on = filter === key;
               return (
-                <li
-                  key={status}
-                  className={`flex h-9 animate-rise items-center gap-2 rounded-full border border-border bg-surface px-3 text-sm font-semibold ${
-                    count ? "text-text" : "text-subtle"
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={count === 0}
+                  onClick={() => setFilter(on ? "all" : key)}
+                  className={`flex h-10 animate-rise items-center gap-2 rounded-full border-[1.5px] px-3.5 text-sm font-bold press-sm disabled:opacity-40 ${
+                    on ? "border-text bg-text text-inverse" : "border-line bg-surface text-text"
                   }`}
                 >
-                  <span className={`h-2.5 w-2.5 rounded-full ${dot} ${count ? "" : "opacity-40"}`} />
-                  {count} {text}
-                </li>
+                  {dot && <span className={`h-2.5 w-2.5 rounded-full ${dot}`} />}
+                  {text} {count}
+                </button>
               );
             })}
-          </ul>
+          </div>
 
           {hasPrices && (
             <section className="mb-4 rounded-card bg-surface p-4" aria-labelledby="price-kind">
@@ -253,8 +273,8 @@ export function UploadFlow() {
             </section>
           )}
 
-          <ul className="stagger flex flex-col gap-2">
-            {rows.map((r) => (
+          <ul key={filter} className="stagger flex flex-col gap-2">
+            {(filter === "all" ? rows : rows.filter((r) => group(r) === filter)).map((r) => (
               <li key={r.row}>
                 <FileRowCard row={r} />
               </li>
@@ -282,19 +302,23 @@ export function UploadFlow() {
 }
 
 function FileRowCard({ row: r }: { row: FileRow }) {
-  const badge = STATUS_BADGE[r.status];
+  const badge =
+    r.status === "new" && r.missing.length > 0
+      ? ({ tone: "amber", text: missingText(r.missing) } as const)
+      : STATUS_BADGE[r.status];
+  const tint = group(r);
   const price = r.price_centavos !== null ? `${formatPeso(r.price_centavos)}/${unitLabel(r.base_unit)}` : "No price";
   return (
     <Card
       className={`flex min-h-[88px] items-center gap-2 ${
-        r.status === "error" ? "border-red-edge" : r.status === "new" ? "" : "opacity-60"
+        tint === "error" ? "border-red-edge" : tint === "check" ? "border-amber-edge" : ""
+      } ${r.status === "exists" || r.status === "archived" ? "opacity-60" : ""
       }`}
     >
       <div className="min-w-0 flex-1">
         <b className="block text-base leading-snug text-text">{r.name}</b>
         <small className="mt-[5px] flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
           {badge && <Badge tone={badge.tone}>{badge.text}</Badge>}
-          {r.status === "new" && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-green" aria-label="New" />}
           {r.status === "error" ? (
             <span>
               Row {r.row}: {r.message}
