@@ -181,8 +181,8 @@ export function StockList() {
           action={
             canEdit && (
               <Link
-                href="/stock/new"
-                aria-label="Add product"
+                href="/stock/add"
+                aria-label="Add products"
                 className={`${headerIconClass} border-[1.5px] border-border bg-surface`}
               >
                 <Icon name="plus" size={24} />
@@ -270,10 +270,12 @@ export function StockList() {
             </MascotMessage>
           ) : (
             <>
-              <MascotMessage emote="empty" title="No products yet" />
+              <MascotMessage emote="empty" title="No products yet">
+                {canEdit && "Type them in, take a photo of your list, or upload a file."}
+              </MascotMessage>
               {canEdit && (
-                <Link href="/stock/import" className={`${buttonClass()} mt-2`}>
-                  Import starter items
+                <Link href="/stock/add" className={`${buttonClass()} mt-2`}>
+                  Add products
                 </Link>
               )}
             </>

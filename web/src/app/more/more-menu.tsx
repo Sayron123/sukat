@@ -36,8 +36,7 @@ const GROUPS: Group[] = [
   {
     title: "Products",
     items: [
-      { href: "/stock/new", icon: "plus", title: "Add product", detail: "Add one new item to your stock", writersOnly: true },
-      { href: "/stock/import", icon: "box", title: "Import starter items", detail: "Pick from a ready-made list", writersOnly: true },
+      { href: "/stock/add", icon: "plus", title: "Add products", detail: "Type, take a photo, or upload a file", writersOnly: true },
       { href: "/stock/archived", icon: "restore", title: "Archived products", detail: "Hidden items you can bring back" },
     ],
   },
