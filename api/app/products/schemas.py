@@ -188,6 +188,7 @@ class FileRowOut(BaseModel):
     category: Category
     base_unit: str
     qty: Decimal | None
+    cost_centavos: int | None
     price_centavos: int | None
     status: Literal["new", "exists", "archived", "error"]
     message: str | None = None
@@ -205,6 +206,7 @@ class FileRowIn(BaseModel):
     category: Category = "Others"
     base_unit: Unit = "pc"
     qty: Qty | None = None
+    cost_centavos: PriceCentavos | None = None
     price_centavos: PriceCentavos | None = None
 
 
@@ -212,7 +214,6 @@ class FileSaveIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     client_request_id: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
-    price_kind: Literal["selling", "cost"]
     rows: list[FileRowIn] = Field(min_length=1, max_length=500)
 
     @model_validator(mode="after")

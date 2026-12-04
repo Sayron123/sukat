@@ -51,6 +51,7 @@ def read_file(db: Session, store_id: UUID, body: FileReadIn) -> FileReadOut:
                 category=r.category,
                 base_unit=r.base_unit,
                 qty=r.qty,
+                cost_centavos=r.cost_centavos,
                 price_centavos=r.price_centavos,
                 status=status,
                 message=message,
@@ -67,7 +68,6 @@ def save_file(db: Session, current: CurrentMember, body: FileSaveIn) -> FileSave
         return FileSaveOut(created=0, stocked=len(done.items), skipped=[], transaction_id=done.id)
 
     names = _names(db, sid)
-    selling = body.price_kind == "selling"
     skipped: list[FileSkipped] = []
     lines: list[TransactionLineIn] = []
     created = 0
@@ -83,7 +83,7 @@ def save_file(db: Session, current: CurrentMember, body: FileSaveIn) -> FileSave
                 name=row.name,
                 category=row.category,
                 base_unit=row.base_unit,
-                price_centavos=row.price_centavos if selling else None,
+                price_centavos=row.price_centavos,
                 low_stock_level=LOW_STOCK_DEFAULT,
             )
             db.add(product)
@@ -95,7 +95,7 @@ def save_file(db: Session, current: CurrentMember, body: FileSaveIn) -> FileSave
                         product_id=product.id,
                         qty=row.qty,
                         unit=row.base_unit,
-                        unit_price_centavos=None if selling else row.price_centavos,
+                        unit_price_centavos=row.cost_centavos,
                     )
                 )
         if not lines:

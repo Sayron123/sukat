@@ -9,13 +9,20 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from app.products.constants import CATEGORIES
 
-COLUMNS = [("Name", 34), ("Category", 18), ("Unit", 10), ("Qty", 10), ("Price", 12)]
+COLUMNS = [
+    ("Name", 34),
+    ("Category", 18),
+    ("Unit", 10),
+    ("Qty", 10),
+    ("Cost", 12),
+    ("Selling price", 14),
+]
 UNITS = ["pc", "bag", "kg", "m", "ft", "roll", "box", "set", "sheet", "L", "gal", "cu.m"]
 EXAMPLE = [
-    ["Portland Cement 40kg", "Cement", "bag", 10, 250],
-    ["Deformed Bar 10mm", "Steel", "pc", 50, 185],
-    ["Common Nail 2in", "Nails & Screws", "kg", 5, 95],
-    ["Fine Sand", "Others", "cu.m", None, None],
+    ["Portland Cement 40kg", "Cement", "bag", 10, 230, 250],
+    ["Deformed Bar 10mm", "Steel", "pc", 50, 160, 185],
+    ["Common Nail 2in", "Nails & Screws", "kg", 5, 80, 95],
+    ["Fine Sand", "Others", "cu.m", None, None, None],
 ]
 ROWS = 500
 HEADER_FILL = PatternFill("solid", fgColor="1C1917")
@@ -58,12 +65,13 @@ def _rules(sheet: Worksheet) -> None:
         errorTitle="Number",
         error="Type a number, 0 or more. Leave it blank if you don't know.",
     )
-    number.add(f"D2:E{last}")
+    number.add(f"D2:F{last}")
     for rule in (category, unit, number):
         sheet.add_data_validation(rule)
     for row in range(2, last + 1):
         sheet.cell(row=row, column=4).number_format = "0.###"
         sheet.cell(row=row, column=5).number_format = "#,##0.00"
+        sheet.cell(row=row, column=6).number_format = "#,##0.00"
 
 
 def build() -> bytes:
@@ -81,8 +89,8 @@ def build() -> bytes:
     notes = [
         "Type your products on the Products sheet, one per row.",
         "This Example sheet is not uploaded.",
-        "Only Name is required. Qty and Price can be blank.",
-        "Price can be your selling price or your cost. You choose which after uploading.",
+        "Only Name is required. The other columns can be blank.",
+        "Cost is what you paid per unit. Selling price is what you sell it for.",
         "Save the file, then upload it in Sukat: Stock > + > Upload a file.",
     ]
     start = len(EXAMPLE) + 3

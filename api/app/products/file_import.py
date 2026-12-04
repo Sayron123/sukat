@@ -23,14 +23,22 @@ MAX_UNIT = 20
 MAX_PRICE_CENTAVOS = 999_999_999
 MAX_QTY = Decimal("999999999.999")
 
-OPTIONAL = (("category", "Category"), ("unit", "Unit"), ("qty", "Qty"), ("price", "Price"))
+OPTIONAL = (
+    ("category", "Category"),
+    ("unit", "Unit"),
+    ("qty", "Qty"),
+    ("cost", "Cost"),
+    ("sell", "Selling price"),
+)
 
 HEADERS: dict[str, set[str]] = {
     "name": {"name", "product", "product name", "item", "item name", "items", "pangalan"},
     "category": {"category", "kategorya", "type"},
     "unit": {"unit", "units", "uom"},
     "qty": {"qty", "quantity", "stock", "stocks", "count", "dami", "bilang"},
-    "price": {"price", "cost", "unit price", "price per unit", "selling price", "presyo"},
+    "cost": {"cost", "unit cost", "cost price", "buying price", "capital", "puhunan"},
+    "sell": {"selling price", "sell price", "srp", "retail price"},
+    "price": {"price", "unit price", "price per unit", "presyo"},
 }
 
 CATEGORY_WORDS: dict[str, Category] = {
@@ -55,6 +63,7 @@ class ParsedRow:
     category: Category
     base_unit: str
     qty: Decimal | None
+    cost_centavos: int | None
     price_centavos: int | None
     error: str | None
     missing: list[str] = field(default_factory=list)
@@ -124,6 +133,9 @@ def _columns(header: list[Any]) -> dict[str, int]:
         for column, words in HEADERS.items():
             if key in words and column not in found:
                 found[column] = i
+    price = found.pop("price", None)
+    if price is not None:
+        found.setdefault("cost" if "cost" not in found else "sell", price)
     return found
 
 
@@ -210,13 +222,17 @@ def parse(raw: bytes) -> list[ParsedRow]:
                 category=_category(_get(values, cols, "category")),
                 base_unit=unit[:MAX_UNIT],
                 qty=None,
+                cost_centavos=None,
                 price_centavos=None,
                 error=None,
             )
             row.missing = [label for key, label in OPTIONAL if not _get(values, cols, key)]
             row.qty, qty_error = _read(_qty, _get(values, cols, "qty"), "Qty")
-            row.price_centavos, price_error = _read(_price, _get(values, cols, "price"), "Price")
-            row.error = qty_error or price_error
+            row.cost_centavos, cost_error = _read(_price, _get(values, cols, "cost"), "Cost")
+            row.price_centavos, sell_error = _read(
+                _price, _get(values, cols, "sell"), "Selling price"
+            )
+            row.error = qty_error or cost_error or sell_error
             if len(name) > MAX_NAME and row.error is None:
                 row.error = f"Name is longer than {MAX_NAME} letters"
             if len(unit) > MAX_UNIT and row.error is None:

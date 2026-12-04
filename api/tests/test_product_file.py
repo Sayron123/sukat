@@ -41,7 +41,8 @@ def test_parse_csv_reads_columns_in_any_order():
     r = rows[0]
     assert (r.name, r.category, r.base_unit) == ("Portland Cement", "Cement", "bag")
     assert r.qty == Decimal("10.000")
-    assert r.price_centavos == 25050
+    assert r.cost_centavos == 25050
+    assert r.price_centavos is None
     assert r.error is None
 
 
@@ -54,9 +55,21 @@ def test_parse_xlsx_and_defaults():
 
 
 def test_parse_lists_missing_columns():
-    rows = parse(b"name,category,unit,qty,price\nA,Cement,bag,1,10\nB,,,,\nC,Steel,pc,,5\n")
-    assert [r.missing for r in rows] == [[], ["Category", "Unit", "Qty", "Price"], ["Qty"]]
-    assert parse(b"name\nA\n")[0].missing == ["Category", "Unit", "Qty", "Price"]
+    rows = parse(
+        b"name,category,unit,qty,cost,selling price\nA,Cement,bag,1,8,10\nB,,,,,\nC,Steel,pc,,4,5\n"
+    )
+    every = ["Category", "Unit", "Qty", "Cost", "Selling price"]
+    assert [r.missing for r in rows] == [[], every, ["Qty"]]
+    assert parse(b"name\nA\n")[0].missing == every
+
+
+def test_parse_cost_and_selling_columns():
+    r = parse(b"name,puhunan,srp\nA,80,95\n")[0]
+    assert (r.cost_centavos, r.price_centavos) == (8000, 9500)
+    r = parse(b"name,cost,price\nA,80,95\n")[0]
+    assert (r.cost_centavos, r.price_centavos) == (8000, 9500)
+    r = parse(b"name,price\nA,80\n")[0]
+    assert (r.cost_centavos, r.price_centavos) == (8000, None)
 
 
 def test_parse_semicolon_csv_and_blank_rows():
@@ -77,7 +90,7 @@ def test_parse_row_errors_are_per_row():
     assert [r.error for r in rows] == [
         "Qty is not a number",
         "Qty can't be negative",
-        "Price is not a number",
+        "Cost is not a number",
         "Duplicate name",
         "Qty can have at most 3 decimals",
     ]
@@ -138,15 +151,15 @@ def test_read_rejects_bad_base64_and_big_files(api, manager):
     assert "too big" in res.text
 
 
-def _save(api, headers, rows, kind="selling", rid=None):
+def _save(api, headers, rows, rid=None):
     return api.post(
         "/products/file",
-        json={"client_request_id": rid or _rid(), "price_kind": kind, "rows": rows},
+        json={"client_request_id": rid or _rid(), "rows": rows},
         headers=headers,
     )
 
 
-def test_save_selling_prices_go_on_the_product(api, manager):
+def test_save_puts_selling_price_on_product_and_cost_on_stock_in(api, manager):
     res = _save(
         api,
         manager,
@@ -156,6 +169,7 @@ def test_save_selling_prices_go_on_the_product(api, manager):
                 "category": "Cement",
                 "base_unit": "bag",
                 "qty": "10",
+                "cost_centavos": 23000,
                 "price_centavos": 25000,
             },
             {"name": "Sand", "base_unit": "cu.m"},
@@ -171,22 +185,21 @@ def test_save_selling_prices_go_on_the_product(api, manager):
     assert Decimal(items["Sand"]["stock_qty"]) == 0
     txn = api.get(f"/transactions/{out['transaction_id']}", headers=manager).json()
     assert txn["type"] == "stock_in"
-    assert txn["items"][0]["unit_price_centavos"] is None
+    assert txn["items"][0]["unit_price_centavos"] == 23000
+    assert txn["total_centavos"] == 230000
 
 
-def test_save_cost_prices_go_on_the_stock_in(api, manager):
+def test_save_cost_only_leaves_product_without_price(api, manager):
     res = _save(
         api,
         manager,
-        [{"name": "Rebar 10mm", "base_unit": "pc", "qty": "5", "price_centavos": 18000}],
-        kind="cost",
+        [{"name": "Rebar 10mm", "base_unit": "pc", "qty": "5", "cost_centavos": 18000}],
     )
     assert res.status_code == 201, res.text
     product = api.get("/products", headers=manager).json()["items"][0]
     assert product["price_centavos"] is None
     txn = api.get(f"/transactions/{res.json()['transaction_id']}", headers=manager).json()
     assert txn["items"][0]["unit_price_centavos"] == 18000
-    assert txn["total_centavos"] == 90000
 
 
 def test_save_skips_existing_and_repeat_is_safe(api, manager):
@@ -245,12 +258,12 @@ def test_template_filled_in_is_read():
     from app.products.template import build
 
     book = load_workbook(io.BytesIO(build()))
-    book["Products"].append(["Hollow Block 4", "Cement", "pc", 100, 14])
+    book["Products"].append(["Hollow Block 4", "Cement", "pc", 100, 12, 14])
     out = io.BytesIO()
     book.save(out)
     rows = parse(out.getvalue())
-    assert [(r.name, r.category, r.qty, r.price_centavos) for r in rows] == [
-        ("Hollow Block 4", "Cement", Decimal("100.000"), 1400)
+    assert [(r.name, r.category, r.qty, r.cost_centavos, r.price_centavos) for r in rows] == [
+        ("Hollow Block 4", "Cement", Decimal("100.000"), 1200, 1400)
     ]
 
 
@@ -262,4 +275,11 @@ def test_template_file_matches_builder():
     path = Path(__file__).parents[2] / "web/public/templates/sukat-products.xlsx"
     book = load_workbook(path)
     assert book.sheetnames == ["Products", "Example"]
-    assert [c.value for c in book["Products"][1]] == ["Name", "Category", "Unit", "Qty", "Price"]
+    assert [c.value for c in book["Products"][1]] == [
+        "Name",
+        "Category",
+        "Unit",
+        "Qty",
+        "Cost",
+        "Selling price",
+    ]
