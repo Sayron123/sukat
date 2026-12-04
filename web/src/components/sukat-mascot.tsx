@@ -4,7 +4,7 @@ import { Glow } from "./mascot";
 
 import "./sukat-mascot.css";
 
-export type Motion = "idle" | "walk" | "wave" | "thinking" | "happy" | "confused" | "measure";
+export type Motion = "idle" | "walk" | "wave" | "thinking" | "happy" | "success" | "confused" | "measure";
 
 const CLASS: Record<Motion, string> = {
   idle: "idle",
@@ -12,6 +12,7 @@ const CLASS: Record<Motion, string> = {
   wave: "wave",
   thinking: "think",
   happy: "happy",
+  success: "success",
   confused: "confused",
   measure: "measure",
 };
@@ -22,6 +23,7 @@ const ALT: Record<Motion, string> = {
   wave: "Sukat mascot, waving",
   thinking: "Sukat mascot, thinking",
   happy: "Sukat mascot, happy",
+  success: "Sukat mascot, done",
   confused: "Sukat mascot, confused",
   measure: "Sukat mascot, measuring",
 };
@@ -32,6 +34,13 @@ const SPARKS = [
   { x: 104, y: 0, scale: 0.8 },
   { x: 116, y: 22, scale: 0.55 },
 ];
+const BURST = [0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+  const rad = (deg * Math.PI) / 180;
+  const at = (r: number) => [+(Math.sin(rad) * r).toFixed(1), +(-Math.cos(rad) * r).toFixed(1)];
+  const [x1, y1] = at(17);
+  const [x2, y2] = at(23);
+  return { deg, x1, y1, x2, y2 };
+});
 const DOTS = [
   { cx: 104, cy: 14, r: 3 },
   { cx: 113, cy: 8, r: 4 },
@@ -116,6 +125,33 @@ export function SukatMascot({
             />
           </g>
         ))}
+      {motion === "success" && (
+        <>
+          <g transform="translate(14 18)">
+            <g className="checkburst" stroke="#16A34A" strokeWidth="2.5" strokeLinecap="round">
+              {BURST.map((b) => (
+                <line key={b.deg} x1={b.x1} y1={b.y1} x2={b.x2} y2={b.y2} />
+              ))}
+            </g>
+          </g>
+          <g className="checkpop">
+            <g transform="translate(14 18)">
+              <circle cy="2.5" r="13" fill="#166534" />
+              <circle r="13" fill="#16A34A" />
+              <path
+                className="checkdraw"
+                pathLength={1}
+                d="M-6 0 L-2 4.5 L6 -4.5"
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </g>
+          </g>
+        </>
+      )}
       {motion === "confused" && (
         <g className="q">
           <text
@@ -255,7 +291,7 @@ function Face({ motion }: { motion: Motion }) {
     );
   }
 
-  if (motion === "happy") {
+  if (motion === "happy" || motion === "success") {
     return (
       <g className="face">
         <g className="eyes" fill={INK}>
