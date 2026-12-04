@@ -54,7 +54,6 @@ def read_file(db: Session, store_id: UUID, body: FileReadIn) -> FileReadOut:
                 price_centavos=r.price_centavos,
                 status=status,
                 message=message,
-                warning=r.warning,
             )
         )
     return FileReadOut(rows=out)

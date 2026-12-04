@@ -60,11 +60,10 @@ def test_parse_semicolon_csv_and_blank_rows():
     assert rows[0].qty == Decimal("15.000")
 
 
-def test_parse_warns_on_unknown_category():
+def test_parse_unknown_category_becomes_others():
     rows = parse(b"name,category\nA,Hardware\nB,\nC,steel\n")
     assert [r.category for r in rows] == ["Others", "Others", "Steel"]
-    assert rows[0].warning == 'Category "Hardware" not found, saved as Others'
-    assert rows[1].warning is None and rows[2].warning is None
+    assert all(r.error is None for r in rows)
 
 
 def test_parse_row_errors_are_per_row():
@@ -73,7 +72,7 @@ def test_parse_row_errors_are_per_row():
         "Qty is not a number",
         "Qty can't be negative",
         "Price is not a number",
-        "Same name as a row above",
+        "Duplicate name",
         "Qty can have at most 3 decimals",
     ]
 

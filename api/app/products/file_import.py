@@ -55,7 +55,6 @@ class ParsedRow:
     qty: Decimal | None
     price_centavos: int | None
     error: str | None
-    warning: str | None = None
 
 
 def decode(data: str) -> bytes:
@@ -202,11 +201,10 @@ def parse(raw: bytes) -> list[ParsedRow]:
             if len(out) >= MAX_ROWS:
                 raise Invalid(f"Too many rows. Upload at most {MAX_ROWS} products at a time.")
             unit = _unit(_get(values, cols, "unit"))
-            category_text = _get(values, cols, "category")
             row = ParsedRow(
                 row=number,
                 name=name[:MAX_NAME],
-                category=_category(category_text),
+                category=_category(_get(values, cols, "category")),
                 base_unit=unit[:MAX_UNIT],
                 qty=None,
                 price_centavos=None,
@@ -219,11 +217,9 @@ def parse(raw: bytes) -> list[ParsedRow]:
                 row.error = f"Name is longer than {MAX_NAME} letters"
             if len(unit) > MAX_UNIT and row.error is None:
                 row.error = f"Unit is longer than {MAX_UNIT} letters"
-            if category_text and category_text.lower() not in CATEGORY_WORDS:
-                row.warning = f'Category "{category_text}" not found, saved as Others'
             key = row.name.lower()
             if key in seen and row.error is None:
-                row.error = "Same name as a row above"
+                row.error = "Duplicate name"
             seen.add(key)
             out.append(row)
     except csv.Error:
