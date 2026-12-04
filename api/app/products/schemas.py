@@ -1,7 +1,7 @@
 import re
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
@@ -174,3 +174,61 @@ class ImportOut(BaseModel):
     restored: int
     skipped: list[SkippedItem]
     dropped_aliases: list[DroppedAlias]
+
+
+class FileReadIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    data: str = Field(min_length=1, max_length=720_000)
+
+
+class FileRowOut(BaseModel):
+    row: int
+    name: str
+    category: Category
+    base_unit: str
+    qty: Decimal | None
+    price_centavos: int | None
+    status: Literal["new", "exists", "archived", "error"]
+    message: str | None = None
+
+
+class FileReadOut(BaseModel):
+    rows: list[FileRowOut]
+
+
+class FileRowIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Name
+    category: Category = "Others"
+    base_unit: Unit = "pc"
+    qty: Qty | None = None
+    price_centavos: PriceCentavos | None = None
+
+
+class FileSaveIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    client_request_id: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    price_kind: Literal["selling", "cost"]
+    rows: list[FileRowIn] = Field(min_length=1, max_length=500)
+
+    @model_validator(mode="after")
+    def _unique_names(self) -> "FileSaveIn":
+        names = [r.name.lower() for r in self.rows]
+        if len(set(names)) != len(names):
+            raise ValueError("each product name may appear only once")
+        return self
+
+
+class FileSkipped(BaseModel):
+    name: str
+    reason: Literal["exists", "archived"]
+
+
+class FileSaveOut(BaseModel):
+    created: int
+    stocked: int
+    skipped: list[FileSkipped]
+    transaction_id: UUID | None
