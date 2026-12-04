@@ -13,12 +13,14 @@ export const backClass = "-ml-2 grid h-11 w-11 shrink-0 place-items-center round
 export function PageHeader({
   title,
   eyebrow,
+  wrap = false,
   back,
   onBack,
   action,
 }: {
   title: ReactNode;
   eyebrow?: ReactNode;
+  wrap?: boolean;
   back?: string;
   onBack?: () => void;
   action?: ReactNode;
@@ -40,7 +42,7 @@ export function PageHeader({
           {eyebrow && (
             <p className="truncate text-xs font-bold tracking-[0.06em] text-muted uppercase">{eyebrow}</p>
           )}
-          <h1 className="mt-0.5 truncate text-2xl leading-tight font-extrabold text-text">{title}</h1>
+          <h1 className={`mt-0.5 text-2xl leading-tight font-extrabold text-text ${wrap ? "line-clamp-3 break-words" : "truncate"}`}>{title}</h1>
         </div>
       </div>
       {action}

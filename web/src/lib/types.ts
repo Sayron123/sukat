@@ -16,7 +16,7 @@ export type Category = (typeof CATEGORIES)[number];
 
 export type Role = "manager" | "secretary" | "member";
 
-export type ProductDeleteResult = { deleted: number; kept: string[]; kept_ids: string[] };
+export type ProductDeleteResult = { deleted: number };
 
 export type ProductArchiveResult = { ids: string[] };
 
@@ -99,7 +99,6 @@ export type Product = {
   low_stock_level: string | null;
   is_low_stock: boolean;
   archived: boolean;
-  deletable: boolean;
   aliases: string[];
   conversions: Conversion[];
   created_at: string;
@@ -336,3 +335,25 @@ export type ChatData = {
 };
 
 export type ChatOut = { answer: string; data: ChatData | null; tools_used: string[] };
+
+export type FileRowStatus = "new" | "exists" | "archived" | "error";
+
+export interface FileRow {
+  row: number;
+  name: string;
+  category: string;
+  base_unit: string;
+  qty: string | null;
+  cost_centavos: number | null;
+  price_centavos: number | null;
+  status: FileRowStatus;
+  message: string | null;
+  missing: string[];
+}
+
+export interface FileSaveResult {
+  created: number;
+  stocked: number;
+  skipped: { name: string; reason: "exists" | "archived" }[];
+  transaction_id: string | null;
+}

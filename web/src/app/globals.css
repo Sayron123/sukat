@@ -44,6 +44,7 @@
   --animate-rise: rise 350ms cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-sukat-sweep: sukat-sweep 2.4s ease-in-out infinite alternate;
   --animate-sukat-progress: sukat-progress 1.6s ease-in-out infinite;
+  --animate-loading-in: loading-in 200ms ease-out 300ms both;
 
   @keyframes sukat-sweep {
     from {
@@ -59,6 +60,11 @@
     }
     to {
       transform: translateX(250%);
+    }
+  }
+  @keyframes loading-in {
+    from {
+      opacity: 0;
     }
   }
   @keyframes pop-in {
@@ -127,5 +133,82 @@ body {
   :where(button, a, input, select, summary):focus-visible {
     outline: 2px solid var(--color-text);
     outline-offset: 2px;
+  }
+}
+
+@theme {
+  --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-rise: rise 280ms var(--ease-snap) both;
+  --animate-sheet-up: sheet-up 260ms var(--ease-snap);
+  --animate-fade-in: fade-in 200ms ease-out;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+@utility press {
+  transition:
+    transform 120ms var(--ease-snap),
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+}
+
+@utility press-sm {
+  transition:
+    transform 120ms var(--ease-snap),
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+  &:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+}
+
+@utility stagger {
+  & > * {
+    animation: var(--animate-rise);
+  }
+  & > :nth-child(2) {
+    animation-delay: 30ms;
+  }
+  & > :nth-child(3) {
+    animation-delay: 60ms;
+  }
+  & > :nth-child(4) {
+    animation-delay: 90ms;
+  }
+  & > :nth-child(5) {
+    animation-delay: 120ms;
+  }
+  & > :nth-child(n + 6) {
+    animation-delay: 150ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press:active,
+  .press-sm:active {
+    transform: none;
+  }
+  .stagger > *,
+  .animate-rise,
+  .animate-sheet-up {
+    animation: none;
   }
 }

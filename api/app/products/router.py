@@ -7,12 +7,16 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
 
 from app.auth.deps import CurrentMember, CurrentMemberDep, DbSession, require_role
-from app.products import service
+from app.products import file_service, service
 from app.products.constants import PAGE_SIZE, Category
 from app.products.models import Product
 from app.products.schemas import (
     CatalogItemOut,
     ConversionOut,
+    FileReadIn,
+    FileReadOut,
+    FileSaveIn,
+    FileSaveOut,
     ImportIn,
     ImportOut,
     ProductArchiveOut,
@@ -184,3 +188,13 @@ def unarchive_products(body: ProductIdsIn, current: Writer, db: DbSession) -> Pr
 def import_catalog_items(body: ImportIn, current: Writer, db: DbSession) -> ImportOut:
     """Copy chosen starter items into this store. Safe to run twice."""
     return service.import_catalog(db, current.store_id, body.keys)
+
+
+@router.post("/products/file/read", response_model=FileReadOut)
+def read_product_file(body: FileReadIn, current: Writer, db: DbSession) -> FileReadOut:
+    return file_service.read_file(db, current.store_id, body)
+
+
+@router.post("/products/file", response_model=FileSaveOut, status_code=status.HTTP_201_CREATED)
+def save_product_file(body: FileSaveIn, current: Writer, db: DbSession) -> FileSaveOut:
+    return file_service.save_file(db, current, body)

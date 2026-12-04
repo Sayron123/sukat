@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { Icon, type IconName } from "./icons";
 import { Mascot, type Emote } from "./mascot";
+import { SukatMascot } from "./sukat-mascot";
 
 /** White card with a light border (product rows, review lines, lists). */
 export function Card({
@@ -98,7 +99,7 @@ export function buttonClass(
   variant: keyof typeof BUTTON_COLORS = "primary",
   size: keyof typeof BUTTON_SIZES = "md",
 ) {
-  return `flex w-full items-center justify-center gap-2.5 rounded-button px-4 font-bold text-white active:translate-y-px disabled:opacity-45 ${BUTTON_SIZES[size]} ${BUTTON_COLORS[variant]}`;
+  return `flex w-full items-center justify-center gap-2.5 rounded-button px-4 font-bold text-white press disabled:opacity-45 ${BUTTON_SIZES[size]} ${BUTTON_COLORS[variant]}`;
 }
 
 /** Filled button. Use `variant` for color (passing bg-* classes would conflict). */
@@ -124,7 +125,7 @@ export function Button({
 
 /** Class names for an outlined button, also used to style links as buttons. */
 export const ghostButtonClass =
-  "flex h-12 items-center justify-center gap-2 rounded-button border border-line bg-surface px-4 text-[15px] font-semibold text-muted hover:bg-border/40 disabled:opacity-45";
+  "flex h-12 items-center justify-center gap-2 rounded-button border border-line bg-surface px-4 text-[15px] font-semibold text-muted press hover:bg-border/40 disabled:opacity-45";
 
 /** Secondary (outlined) button. */
 export function GhostButton({ className = "", ...props }: ComponentProps<"button">) {
@@ -267,7 +268,7 @@ export function Chip({
     <button
       type="button"
       aria-pressed={selected}
-      className={`h-10 shrink-0 whitespace-nowrap rounded-button border-[1.5px] px-4 text-sm font-bold ${
+      className={`h-10 shrink-0 whitespace-nowrap rounded-button border-[1.5px] px-4 text-sm font-bold press-sm ${
         selected ? "border-text bg-text text-inverse" : "border-line bg-background text-text hover:bg-surface"
       } ${className}`}
       {...props}
@@ -335,5 +336,23 @@ export function Pager({
 }
 
 export function Loading({ text = "Loading…" }: { text?: string }) {
-  return <p className="pt-8 text-muted">{text}</p>;
+  return (
+    <div role="status" className="flex animate-loading-in flex-col items-center pt-[18vh] text-center">
+      <SukatMascot motion="walk" size={72} alt="" />
+      <p className="mt-3 text-sm text-muted">{text}</p>
+    </div>
+  );
+}
+
+export function Skeleton({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <div role="status" className={`animate-loading-in ${className}`}>
+      <span className="sr-only">Loading…</span>
+      {children}
+    </div>
+  );
+}
+
+export function Bar({ className = "" }: { className?: string }) {
+  return <span aria-hidden className={`block rounded-md bg-border motion-safe:animate-pulse ${className}`} />;
 }

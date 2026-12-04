@@ -3,15 +3,15 @@ import type { Metadata } from "next";
 import { AppPage } from "@/components/app-page";
 import { RequireWriter } from "@/components/require-writer";
 
-import { ImportCatalog } from "./import-catalog";
+import { AddOptions } from "./add-options";
 
-export const metadata: Metadata = { title: "Import starter items · Sukat" };
+export const metadata: Metadata = { title: "Add products · Sukat" };
 
-export default function ImportPage() {
+export default function AddProductsPage() {
   return (
     <AppPage>
       <RequireWriter>
-        <ImportCatalog />
+        <AddOptions />
       </RequireWriter>
     </AppPage>
   );

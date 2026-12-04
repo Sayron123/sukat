@@ -15,6 +15,12 @@ const PATHS = {
       <path d="M12 11v10" />
     </>
   ),
+  archive: (
+    <>
+      <rect x="3" y="4" width="18" height="4.5" rx="1" />
+      <path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5M10 12.5h4" />
+    </>
+  ),
   sukat: (
     <g transform="scale(0.75) translate(-1 0)" fill="currentColor" stroke="none">
       <rect x="23" y="14" width="6" height="5" rx="1.5" />
@@ -67,6 +73,12 @@ const PATHS = {
   download: (
     <>
       <path d="M12 4v11M7 10l5 5 5-5" />
+      <path d="M5 20h14" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M12 15V4M7 9l5-5 5 5" />
       <path d="M5 20h14" />
     </>
   ),
@@ -155,6 +167,12 @@ const PATHS = {
     </>
   ),
   checklist: <path d="m4 7 2 2 3-4M12 7h8M4 16l2 2 3-4M12 16h8" />,
+  file: (
+    <>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" />
+      <path d="M14 3v5h5" />
+    </>
+  ),
   mail: (
     <>
       <rect x="3" y="5" width="18" height="14" rx="2" />
