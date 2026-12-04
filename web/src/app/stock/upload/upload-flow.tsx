@@ -22,6 +22,12 @@ const STATUS_BADGE = {
   error: { tone: "red", text: "Fix in file" },
 } as const;
 
+const STEPS = [
+  "Download the Excel template.",
+  "Type your products on the Products sheet. The Example sheet shows how.",
+  "Save it, then choose the file here.",
+];
+
 export function UploadFlow() {
   const input = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -125,16 +131,33 @@ export function UploadFlow() {
 
       {!rows && (
         <Card className="flex flex-col gap-4">
+          <ol className="flex flex-col gap-3">
+            {STEPS.map((step, i) => (
+              <li key={step} className="flex items-start gap-3">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-background text-sm font-bold text-text">
+                  {i + 1}
+                </span>
+                <span className="pt-0.5 text-[15px] text-text">{step}</span>
+              </li>
+            ))}
+          </ol>
           <div>
-            <p className="font-bold text-text">Use these column names in the first row:</p>
-            <p className="mt-2 rounded-button bg-background px-3 py-2.5 font-mono text-sm text-text">
-              Name, Category, Unit, Qty, Price
-            </p>
-            <p className="mt-2 text-sm text-muted">Only Name is required. CSV or Excel (.xlsx), up to 500 products.</p>
+            <p className="text-xs font-bold tracking-[0.06em] text-muted uppercase">Columns</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {["Name", "Category", "Unit", "Qty", "Price"].map((h) => (
+                <span key={h} className="rounded-full bg-background px-3 py-1 text-sm font-semibold text-text">
+                  {h}
+                </span>
+              ))}
+            </div>
           </div>
-          <a href="/templates/sukat-products.csv" download className={ghostButtonClass}>
+          <p className="-mt-1 text-sm text-muted">
+            Only Name is required. You can also upload your own CSV or Excel file with these columns, up to 500
+            products.
+          </p>
+          <a href="/templates/sukat-products.xlsx" download className={ghostButtonClass}>
             <Icon name="download" size={20} />
-            Download template
+            Download Excel template
           </a>
           <Button type="button" icon="upload" disabled={busy} onClick={() => input.current?.click()}>
             {busy ? "Reading file…" : "Choose file"}
