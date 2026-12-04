@@ -291,7 +291,7 @@ export function UploadFlow() {
               <p className="text-center text-sm text-muted">Nothing new to add.</p>
             ) : (
               <Button type="button" size="lg" disabled={busy || errors > 0 || ready.length === 0} onClick={save}>
-                {busy ? "Adding…" : `Add ${ready.length} product${ready.length === 1 ? "" : "s"}`}
+                {busy ? "Adding…" : "Add products"}
               </Button>
             )}
           </div>
