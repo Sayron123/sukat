@@ -17,6 +17,7 @@ from app.products.units import normalize_unit
 
 MAX_FILE_BYTES = 512 * 1024
 MAX_ROWS = 500
+MAX_SCANNED_ROWS = 5000
 MAX_NAME = 160
 MAX_UNIT = 20
 MAX_PRICE_CENTAVOS = 999_999_999
@@ -185,6 +186,8 @@ def parse(raw: bytes) -> list[ParsedRow]:
     seen: set[str] = set()
     try:
         for number, values in enumerate(rows, start=1):
+            if number > MAX_SCANNED_ROWS:
+                raise Invalid(f"The file is too long. Keep it under {MAX_SCANNED_ROWS} rows.")
             if cols is None:
                 if not any(_cell(v) for v in values):
                     continue

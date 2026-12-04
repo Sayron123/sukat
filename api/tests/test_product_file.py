@@ -91,6 +91,18 @@ def test_parse_row_limit():
         parse(body.encode())
 
 
+def test_parse_stops_on_very_long_files():
+    body = "name\n" + "\n" * 6000 + "late item\n"
+    with pytest.raises(Invalid, match="too long"):
+        parse(body.encode())
+
+
+def test_xlsx_uses_safe_xml_parser():
+    import openpyxl.xml
+
+    assert openpyxl.xml.DEFUSEDXML is True
+
+
 def test_read_marks_existing_and_archived(api, manager):
     make_product(api, manager, name="Cement")
     old = make_product(api, manager, name="Old Paint", category="Paint", base_unit="can")
