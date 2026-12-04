@@ -9,6 +9,12 @@ const OPTIONS: { href: string; icon: IconName; title: string; help: string }[] =
   { href: "/stock/upload", icon: "upload", title: "Upload a file", help: "CSV or Excel from your phone or computer" },
 ];
 
+const EXAMPLE = [
+  ["Cement 40kg", "10", "bag", "₱250"],
+  ["Rebar 10mm", "50", "pc", "₱185"],
+  ["Nail 2in", "5", "kg", "₱95"],
+];
+
 export function AddOptions() {
   return (
     <>
@@ -34,19 +40,40 @@ export function AddOptions() {
       </ul>
 
       <section className="mt-6 rounded-card bg-surface p-4" aria-labelledby="list-format">
-        <h2 id="list-format" className="text-xs font-bold tracking-[0.06em] text-muted uppercase">
-          How to write your list
+        <h2 id="list-format" className="text-[17px] font-bold text-text">
+          Write your list like this
         </h2>
-        <p className="mt-2 text-sm text-muted">One product per line, in this order:</p>
-        <p className="mt-2 text-[15px] font-bold">Name · Qty · Unit · Price</p>
-        <div className="mt-3 rounded-button bg-background px-3 py-2.5 font-mono text-sm leading-relaxed text-text">
-          <p>Cement 40kg · 10 · bag · 250</p>
-          <p>Rebar 10mm · 50 · pc · 185</p>
-          <p>Nail 2in · 5 · kg · 95</p>
-        </div>
-        <p className="mt-3 text-sm text-muted">
-          Write clearly with a dark pen. Qty and Price can be left out. A file uses the same columns.
-        </p>
+        <p className="mt-1 text-sm text-muted">Same order for a photo or a file. One product per line.</p>
+        <table className="mt-4 w-full table-fixed overflow-hidden rounded-button bg-background text-left text-[15px]">
+          <thead>
+            <tr className="text-xs font-bold tracking-[0.06em] text-muted uppercase">
+              <th scope="col" className="w-[46%] px-3 py-2.5 font-bold">Product</th>
+              <th scope="col" className="px-1 py-2.5 text-right font-bold">Qty</th>
+              <th scope="col" className="px-2 py-2.5 font-bold">Unit</th>
+              <th scope="col" className="px-3 py-2.5 text-right font-bold">Price</th>
+            </tr>
+          </thead>
+          <tbody>
+            {EXAMPLE.map((r) => (
+              <tr key={r[0]} className="border-t border-border">
+                <td className="truncate px-3 py-2.5 font-semibold text-text">{r[0]}</td>
+                <td className="px-1 py-2.5 text-right tabular-nums text-text">{r[1]}</td>
+                <td className="px-2 py-2.5 text-muted">{r[2]}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums text-text">{r[3]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <ul className="mt-4 flex flex-col gap-2 text-sm text-muted">
+          <li className="flex gap-2">
+            <Icon name="check" size={18} className="mt-px shrink-0 text-green-text" />
+            Only the product name is required. Qty and Price can be blank.
+          </li>
+          <li className="flex gap-2">
+            <Icon name="check" size={18} className="mt-px shrink-0 text-green-text" />
+            For a photo: write clearly with a dark pen, on plain paper.
+          </li>
+        </ul>
       </section>
     </>
   );
