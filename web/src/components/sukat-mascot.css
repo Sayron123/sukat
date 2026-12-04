@@ -202,6 +202,76 @@
   animation: sukat-pop 1.8s ease-out infinite;
 }
 
+@keyframes sukat-shop {
+  0%, 8%, 100% { transform: translateY(0); }
+  24% { transform: translateY(-20px); }
+  32% { transform: translateY(-21px); }
+  46% { transform: translateY(0); }
+}
+@keyframes sukat-ssquash {
+  0%, 100% { transform: scale(1, 1); }
+  8% { transform: scale(1.1, 0.88); }
+  20% { transform: scale(0.94, 1.08); }
+  36% { transform: scale(1, 1); }
+  46% { transform: scale(1.12, 0.86); }
+  54% { transform: scale(0.97, 1.04); }
+  62% { transform: scale(1, 1); }
+}
+@keyframes sukat-sshadow {
+  0%, 8%, 46%, 100% { transform: scale(1); opacity: 1; }
+  28% { transform: scale(0.65); opacity: 0.5; }
+}
+@keyframes sukat-sarm {
+  0%, 8%, 94%, 100% { transform: rotate(0); }
+  26% { transform: rotate(-108deg); }
+  36%, 84% { transform: rotate(-95deg); }
+}
+@keyframes sukat-cpop {
+  0%, 44% { transform: scale(0); opacity: 0; }
+  48% { opacity: 1; }
+  54% { transform: scale(1.25); }
+  61% { transform: scale(0.9); }
+  67%, 86% { transform: scale(1); opacity: 1; }
+  94%, 100% { transform: scale(0); opacity: 0; }
+}
+@keyframes sukat-cdraw {
+  0%, 58% { stroke-dashoffset: 1; }
+  72%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes sukat-cburst {
+  0%, 50% { opacity: 0; transform: scale(0.6); }
+  57% { opacity: 1; transform: scale(1); }
+  70%, 100% { opacity: 0; transform: scale(1.4); }
+}
+.sukat-mo.success .hop {
+  animation: sukat-shop 2.8s cubic-bezier(0.3, 0, 0.3, 1) infinite;
+}
+.sukat-mo.success .body {
+  animation: sukat-ssquash 2.8s ease-in-out infinite;
+}
+.sukat-mo.success .shadow {
+  animation: sukat-sshadow 2.8s ease-in-out infinite;
+}
+.sukat-mo.success .blade {
+  animation: sukat-sarm 2.8s ease-in-out infinite;
+}
+.sukat-mo.success .checkpop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sukat-cpop 2.8s ease-out infinite;
+}
+.sukat-mo.success .checkdraw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: sukat-cdraw 2.8s ease-out infinite;
+}
+.sukat-mo.success .checkburst {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: sukat-cburst 2.8s ease-out infinite;
+}
+
 @keyframes sukat-rock {
   0%, 100% { transform: rotate(-6deg); }
   50% { transform: rotate(6deg); }
@@ -272,7 +342,17 @@
   .sukat-mo.think .d2,
   .sukat-mo.think .d3,
   .sukat-mo.wave .hi1,
-  .sukat-mo.wave .hi2 {
+  .sukat-mo.wave .hi2,
+  .sukat-mo.success .checkpop,
+  .sukat-mo.success .checkdraw,
+  .sukat-mo.success .checkburst {
     animation: none !important;
+  }
+  .sukat-mo.success .checkpop {
+    opacity: 1;
+    transform: none;
+  }
+  .sukat-mo.success .checkdraw {
+    stroke-dashoffset: 0;
   }
 }

@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { Icon } from "@/components/icons";
-import { MascotMessage } from "@/components/mascot";
 import { PageHeader } from "@/components/page-header";
+import { SukatMascot } from "@/components/sukat-mascot";
 import { Badge, Button, Card, buttonClass, ghostButtonClass } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
 import { formatPeso, formatQty, unitLabel } from "@/lib/format";
@@ -124,18 +124,22 @@ export function UploadFlow() {
     return (
       <>
         <PageHeader eyebrow="Products" title="Upload a file" back="/stock/add" />
-        <Card className="animate-rise text-center">
-          <MascotMessage emote="success" title={`Added ${result.created} product${result.created === 1 ? "" : "s"}`}>
+        <section className="flex min-h-[calc(100dvh-180px)] animate-rise flex-col items-center justify-center text-center">
+          <SukatMascot motion="success" size={180} glow alt="" />
+          <h2 className="mt-4 text-[22px] font-extrabold text-text">
+            Added {result.created} product{result.created === 1 ? "" : "s"}
+          </h2>
+          <p className="mt-1 text-[15px] text-muted">
             {result.stocked > 0 && `${result.stocked} came in with stock. `}
             {result.skipped.length > 0 && `${result.skipped.length} skipped because they were already there.`}
-          </MascotMessage>
+          </p>
           {costOnly && (
             <p className="mt-3 text-sm text-muted">
               Some products have no selling price yet. Tap <b className="text-accent-text">Add price</b> on each product to set
               its selling price.
             </p>
           )}
-          <div className="mt-4 flex flex-col gap-2">
+          <div className="mt-6 flex w-full flex-col gap-2">
             <Link href="/stock" className={`${buttonClass()} press`}>
               Go to Stock
             </Link>
@@ -144,7 +148,7 @@ export function UploadFlow() {
               Upload another file
             </button>
           </div>
-        </Card>
+        </section>
       </>
     );
   }
