@@ -70,6 +70,12 @@ const PATHS = {
       <path d="M5 20h14" />
     </>
   ),
+  upload: (
+    <>
+      <path d="M12 15V4M7 9l5-5 5 5" />
+      <path d="M5 20h14" />
+    </>
+  ),
   edit: (
     <>
       <path d="m4 17-.5 3.5L7 20l11-11-3-3L4 17Z" />

@@ -336,3 +336,23 @@ export type ChatData = {
 };
 
 export type ChatOut = { answer: string; data: ChatData | null; tools_used: string[] };
+
+export type FileRowStatus = "new" | "exists" | "archived" | "error";
+
+export interface FileRow {
+  row: number;
+  name: string;
+  category: string;
+  base_unit: string;
+  qty: string | null;
+  price_centavos: number | null;
+  status: FileRowStatus;
+  message: string | null;
+}
+
+export interface FileSaveResult {
+  created: number;
+  stocked: number;
+  skipped: { name: string; reason: "exists" | "archived" }[];
+  transaction_id: string | null;
+}
