@@ -218,3 +218,36 @@ def test_file_import_stays_in_own_store(api, signup):
     assert _save(api, a, [{"name": "Cement", "qty": "1"}]).status_code == 201
     assert len(api.get("/products", headers=b).json()["items"]) == 1
     assert Decimal(api.get("/products", headers=b).json()["items"][0]["stock_qty"]) == 0
+
+
+def test_template_has_headers_and_no_products():
+    from app.products.template import build
+
+    with pytest.raises(Invalid, match="No products found"):
+        parse(build())
+
+
+def test_template_filled_in_is_read():
+    from openpyxl import load_workbook
+
+    from app.products.template import build
+
+    book = load_workbook(io.BytesIO(build()))
+    book["Products"].append(["Hollow Block 4", "Cement", "pc", 100, 14])
+    out = io.BytesIO()
+    book.save(out)
+    rows = parse(out.getvalue())
+    assert [(r.name, r.category, r.qty, r.price_centavos) for r in rows] == [
+        ("Hollow Block 4", "Cement", Decimal("100.000"), 1400)
+    ]
+
+
+def test_template_file_matches_builder():
+    from pathlib import Path
+
+    from openpyxl import load_workbook
+
+    path = Path(__file__).parents[2] / "web/public/templates/sukat-products.xlsx"
+    book = load_workbook(path)
+    assert book.sheetnames == ["Products", "Example"]
+    assert [c.value for c in book["Products"][1]] == ["Name", "Category", "Unit", "Qty", "Price"]
