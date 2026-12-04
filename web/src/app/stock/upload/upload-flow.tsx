@@ -10,18 +10,24 @@ import { Badge, Button, Card, Chip, buttonClass, ghostButtonClass } from "@/comp
 import { ApiError, api } from "@/lib/api-client";
 import { formatPeso, formatQty, unitLabel } from "@/lib/format";
 import { newRequestId } from "@/lib/request-id";
-import { CATEGORIES, type Category, type FileRow, type FileSaveResult } from "@/lib/types";
+import type { FileRow, FileSaveResult } from "@/lib/types";
 
 import { MAX_FILE_BYTES, fileToBase64 } from "./read-file";
 
 type PriceKind = "selling" | "cost";
 
 const STATUS_BADGE = {
-  new: { tone: "green", text: "New" },
+  new: null,
   exists: null,
   archived: { tone: "amber", text: "Archived" },
   error: { tone: "red", text: "Fix in file" },
 } as const;
+
+const LEGEND = [
+  { status: "new", text: "New", dot: "bg-green" },
+  { status: "archived", text: "Archived", dot: "bg-amber" },
+  { status: "error", text: "Fix in file", dot: "bg-red" },
+] as const;
 
 const STEPS = [
   "Download the Excel template.",
@@ -74,11 +80,8 @@ export function UploadFlow() {
     setKind("selling");
   }
 
-  function setCategory(row: number, category: Category) {
-    setRows((all) => all?.map((r) => (r.row === row ? { ...r, category } : r)) ?? null);
-  }
-
   const ready = rows?.filter((r) => r.status === "new") ?? [];
+  const errors = rows?.filter((r) => r.status === "error").length ?? 0;
   const hasPrices = ready.some((r) => r.price_centavos !== null);
 
   async function save() {
@@ -199,7 +202,7 @@ export function UploadFlow() {
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-bold text-text">{fileName}</p>
               <p className="text-[13px] text-muted">
-                {rows.length} row{rows.length === 1 ? "" : "s"} · {ready.length} new
+                {rows.length} row{rows.length === 1 ? "" : "s"}
               </p>
             </div>
             <button
@@ -208,9 +211,26 @@ export function UploadFlow() {
               disabled={busy}
               className="h-11 shrink-0 rounded-button px-3 text-sm font-bold text-accent-text press-sm hover:bg-background disabled:opacity-50"
             >
-              {busy ? "Reading…" : "Choose another"}
+              {busy ? "Reading…" : "Change upload"}
             </button>
           </div>
+
+          <ul className="mb-4 flex flex-wrap gap-2" aria-label="Rows in this file">
+            {LEGEND.map(({ status, text, dot }) => {
+              const count = rows.filter((r) => r.status === status).length;
+              return (
+                <li
+                  key={status}
+                  className={`flex h-9 animate-rise items-center gap-2 rounded-full border border-border bg-surface px-3 text-sm font-semibold ${
+                    count ? "text-text" : "text-subtle"
+                  }`}
+                >
+                  <span className={`h-2.5 w-2.5 rounded-full ${dot} ${count ? "" : "opacity-40"}`} />
+                  {count} {text}
+                </li>
+              );
+            })}
+          </ul>
 
           {hasPrices && (
             <section className="mb-4 rounded-card bg-surface p-4" aria-labelledby="price-kind">
@@ -236,16 +256,21 @@ export function UploadFlow() {
           <ul className="stagger flex flex-col gap-2">
             {rows.map((r) => (
               <li key={r.row}>
-                <FileRowCard row={r} onCategory={(c) => setCategory(r.row, c)} />
+                <FileRowCard row={r} />
               </li>
             ))}
           </ul>
 
           <div className="sticky bottom-0 -mx-5 mt-4 bg-background px-5 pt-3 pb-5">
-            {ready.length === 0 ? (
-              <p className="text-center text-sm text-muted">Nothing new to add. Fix the file and choose it again.</p>
+            {errors > 0 && (
+              <p role="status" className="mb-2 text-center text-sm text-red">
+                Fix the {errors} red row{errors === 1 ? "" : "s"} in your file first.
+              </p>
+            )}
+            {ready.length === 0 && errors === 0 ? (
+              <p className="text-center text-sm text-muted">Nothing new to add.</p>
             ) : (
-              <Button type="button" size="lg" disabled={busy} onClick={save}>
+              <Button type="button" size="lg" disabled={busy || errors > 0 || ready.length === 0} onClick={save}>
                 {busy ? "Adding…" : `Add ${ready.length} product${ready.length === 1 ? "" : "s"}`}
               </Button>
             )}
@@ -256,37 +281,23 @@ export function UploadFlow() {
   );
 }
 
-function FileRowCard({ row: r, onCategory }: { row: FileRow; onCategory: (c: Category) => void }) {
+function FileRowCard({ row: r }: { row: FileRow }) {
   const badge = STATUS_BADGE[r.status];
   const price = r.price_centavos !== null ? `${formatPeso(r.price_centavos)}/${unitLabel(r.base_unit)}` : "No price";
   return (
-    <Card className={`flex min-h-[88px] items-center gap-2 ${r.status === "new" ? "" : "opacity-60"}`}>
+    <Card
+      className={`flex min-h-[88px] items-center gap-2 ${
+        r.status === "error" ? "border-red-edge" : r.status === "new" ? "" : "opacity-60"
+      }`}
+    >
       <div className="min-w-0 flex-1">
         <b className="block text-base leading-snug text-text">{r.name}</b>
         <small className="mt-[5px] flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
           {badge && <Badge tone={badge.tone}>{badge.text}</Badge>}
+          {r.status === "new" && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-green" aria-label="New" />}
           {r.status === "error" ? (
             <span>
               Row {r.row}: {r.message}
-            </span>
-          ) : r.status === "new" ? (
-            <span className="flex items-center gap-1.5">
-              <span className="relative inline-flex">
-                <select
-                  aria-label={`Category for ${r.name}`}
-                  value={r.category}
-                  onChange={(e) => onCategory(e.target.value as Category)}
-                  className="h-7 field-sizing-content appearance-none rounded-full border border-line bg-background pr-7 pl-2.5 text-[13px] font-bold text-text outline-none press-sm focus:border-text"
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-                <Icon name="down" size={14} className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2" />
-              </span>
-              · {price}
             </span>
           ) : (
             <span>
