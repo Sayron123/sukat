@@ -46,3 +46,15 @@ There are **no prices** in the catalog. Prices differ per store and change often
 ## Checking the file
 
 `tests/test_catalog.py` checks every rule above (unique keys, names and aliases, valid categories, lowercase units, positive factors, about 150 items). Run `uv run pytest tests/test_catalog.py` after editing the file.
+
+## Adding products from a file
+
+The app no longer shows the starter catalog. Stores add their own products by typing them in, by a Stock in scan of a handwritten list, or by uploading a file. The catalog stays for the eval and tests.
+
+- `POST /products/file/read` takes a CSV or Excel (.xlsx) file as base64 (max 512 KB) and returns each row with a status: `new`, `exists`, `archived` or `error`. Nothing is saved.
+- `POST /products/file` saves the `new` rows in one database transaction. Rows with a Qty also get a stock-in.
+- Columns are found by name in the first row (`Name` is required; `Category`, `Unit`, `Qty`, `Price` are optional, and common Tagalog words work too).
+- `price_kind: "selling"` puts the price on the product. `price_kind: "cost"` puts it on the stock-in line and leaves the selling price empty.
+- Products that already exist are skipped, so uploading the same file twice adds nothing.
+- At most 500 products per file. Managers and secretaries only.
+
