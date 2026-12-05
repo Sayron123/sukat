@@ -737,13 +737,13 @@ function Review({
       <ConfirmDialog
         open={confirmTrash}
         title={`Delete this ${paper}?`}
-        confirmLabel="Move to Recycle bin"
+        confirmLabel="Move to Bin"
         danger
         busy={trashing}
         onConfirm={moveToTrash}
         onCancel={() => setConfirmTrash(false)}
       >
-        It goes to the Recycle bin in More and is deleted for good after 30 days. You can restore it
+        It goes to the Bin in More and is deleted for good after 30 days. You can restore it
         until then.
       </ConfirmDialog>
 

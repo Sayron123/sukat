@@ -42,7 +42,7 @@ RESCAN_FAILED = "Scanning again didn't work, so the first reading was kept."
 MAX_RESCANS = 1
 TRASH_DAYS = 30
 TRASH_LIST_MAX = 100
-IN_TRASH_MESSAGE = "This photo is in the Recycle bin"
+IN_TRASH_MESSAGE = "This photo is in the Bin"
 
 PHOTO_EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 # "<store uuid>/scans/<32 hex>.<ext>": nothing else is ever a valid photo key.
@@ -380,7 +380,7 @@ def get_scan(
     if scan is None:
         raise NotFound("Scan not found")
     if in_trash and scan.deleted_at is None:
-        raise NotFound("This photo is not in the Recycle bin")
+        raise NotFound("This photo is not in the Bin")
     if not in_trash and scan.deleted_at is not None:
         raise NotFound(IN_TRASH_MESSAGE)
     return scan

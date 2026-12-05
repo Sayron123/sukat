@@ -8,11 +8,20 @@ export const metadata: Metadata = { title: "Terms · Sukat" };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Use">
+    <LegalPage
+      page="terms"
+      title="Terms of Use"
+      summary={
+        <p>
+          Your store&apos;s data is yours. Keep your account safe, check what the AI reads before you
+          save it, and use Sukat only for your own store.
+        </p>
+      }
+    >
       <p>
         These terms apply when you use Sukat. By creating a store or joining one, you agree to them
         and to our{" "}
-        <Link href="/privacy" className="underline">
+        <Link href="/privacy" className="font-bold text-accent-text underline">
           Privacy Policy
         </Link>
         .
@@ -22,8 +31,8 @@ export default function TermsPage() {
       <List>
         <li>Give correct information, and keep your password to yourself.</li>
         <li>
-          The manager who creates a store is responsible for the store&apos;s account, and for who
-          they invite as staff.
+          The manager who creates a store is responsible for the store&apos;s account, for who they
+          invite as staff, and for the role each person gets.
         </li>
         <li>Tell us right away if you think someone else is using your account.</li>
       </List>
@@ -31,18 +40,22 @@ export default function TermsPage() {
       <H2>Your data</H2>
       <List>
         <li>Your store&apos;s data belongs to your store. We only use it to run Sukat for you.</li>
-        <li>Managers can download it as CSV files at any time.</li>
+        <li>Managers can download it as CSV files at any time, from More › Download store data.</li>
         <li>
-          Only add personal data of other people (like staff names and emails) when you are allowed
-          to.
+          Only add personal data of other people (like staff names, emails and attendance) when you
+          are allowed to, and keep it correct.
+        </li>
+        <li>
+          Deleted scan photos stay in the Bin for 30 days so you can restore them. After that they
+          are gone for good.
         </li>
       </List>
 
       <H2>The AI features</H2>
       <p>
-        Scans and the AI chat use AI models. They can make mistakes: they can misread a photo or
-        give a wrong answer. Always check the items before you save a scan, and check important
-        numbers in the History screens.
+        Scans and Ask Sukat use AI models. They can make mistakes: they can misread a photo or give
+        a wrong answer. Always check the items before you save a scan, and check important numbers
+        in More › History.
       </p>
 
       <H2>Fair use</H2>
@@ -85,7 +98,7 @@ export default function TermsPage() {
       <H2>Contact</H2>
       <p>
         Email{" "}
-        <a href={`mailto:${CONTACT_EMAIL}`} className="underline">
+        <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold text-accent-text underline">
           {CONTACT_EMAIL}
         </a>
         .

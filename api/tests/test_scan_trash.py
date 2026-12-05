@@ -33,7 +33,7 @@ def test_a_trashed_photo_leaves_needs_review_and_can_be_restored(api, manager, s
 
     assert api.get("/reports/scans-to-review", headers=manager).json()["items"] == []
     res = api.get(f"/scans/{scan['id']}", headers=manager)
-    assert res.status_code == 404 and "Recycle bin" in res.text
+    assert res.status_code == 404 and "Bin" in res.text
     assert api.post(f"/scans/{scan['id']}/rescan", headers=manager).status_code == 404
     again = api.post("/scans", json={"photo_key": key, "type": "sale"}, headers=manager)
     assert again.status_code == 404 and len(reader.calls) == 1
@@ -65,7 +65,7 @@ def test_a_trashed_photo_cannot_be_saved(api, manager, storage, reader):
         },
         headers=manager,
     )
-    assert res.status_code == 404 and "Recycle bin" in res.text
+    assert res.status_code == 404 and "Bin" in res.text
 
 
 def test_a_saved_photo_cannot_be_trashed(api, manager, storage, reader):

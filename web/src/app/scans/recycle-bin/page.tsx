@@ -4,7 +4,7 @@ import { AppPage } from "@/components/app-page";
 
 import { RecycleBin } from "./recycle-bin";
 
-export const metadata: Metadata = { title: "Recycle bin · Sukat" };
+export const metadata: Metadata = { title: "Bin · Sukat" };
 
 export default function RecycleBinPage() {
   return (

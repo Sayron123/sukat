@@ -7,7 +7,17 @@ export const metadata: Metadata = { title: "Privacy · Sukat" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy">
+    <LegalPage
+      page="privacy"
+      title="Privacy Policy"
+      summary={
+        <p>
+          We keep what your store needs to run Sukat: accounts, stock records, scanned photos and
+          attendance. We don&apos;t sell it or show ads. You can download it, fix it, or ask us to
+          delete it.
+        </p>
+      }
+    >
       <p>
         Sukat is an inventory app for hardware stores. This page says what we store, why, who
         else handles it, how long we keep it, and how to reach us. We follow the Philippine Data
@@ -17,16 +27,22 @@ export default function PrivacyPage() {
       <H2>What we store</H2>
       <List>
         <li>
-          <b>Your account:</b> your name, email, and password. The password is stored only as a
-          secure hash: no one can read it, including us.
+          <b>Your account:</b> your name, your email or username, and your password. The password
+          is stored only as a secure hash: no one can read it, including us. We also note when you
+          agreed to these terms, and which version.
         </li>
         <li>
           <b>Your store:</b> its name and address (if you add one), and your staff: their names,
-          emails, and roles. Invites store the email they were sent to.
+          emails or usernames, and roles. An invite stores the name, email (if given) and role it
+          was made for.
         </li>
         <li>
           <b>Store records:</b> products, prices, stock, sales, deliveries, adjustments, voids, and
           who made each one and when.
+        </li>
+        <li>
+          <b>Attendance:</b> for each staff member, whether they were present, late, on a half day, or absent on a
+          day, as marked in Attendance.
         </li>
         <li>
           <b>Photos:</b> pictures of handwritten lists or receipts you scan, and what the AI read
@@ -37,8 +53,12 @@ export default function PrivacyPage() {
           cost. We do not save your chat questions or answers on our servers.
         </li>
         <li>
-          <b>Security records:</b> failed sign-ins and sign-ups (email and IP address), to stop
-          password guessing.
+          <b>Emails we send:</b> invites, password resets and email confirmations. The address and
+          message are kept only until the email is sent.
+        </li>
+        <li>
+          <b>Security records:</b> failed sign-ins and sign-ups (email or username, and IP
+          address), to stop password guessing.
         </li>
         <li>
           <b>Technical logs:</b> the page or API path, status, and time of each request, with a
@@ -51,10 +71,22 @@ export default function PrivacyPage() {
       </p>
 
       <H2>On your phone</H2>
-      <p>
-        We use one cookie to keep you signed in. It ends when you sign out or after 8 hours. The AI
-        chat is kept in the open browser tab only, and is cleared when you sign out.
-      </p>
+      <List>
+        <li>
+          <b>Sign-in cookie:</b> keeps you signed in on this phone until you sign out, for up to
+          400 days.
+        </li>
+        <li>
+          <b>Google sign-in cookies</b> (only if you use Continue with Google): last up to 15
+          minutes, just to finish signing in.
+        </li>
+        <li>
+          <b>Ask Sukat chat:</b> kept in the open browser tab only, and cleared when you sign out.
+        </li>
+        <li>
+          <b>Light or dark look:</b> your choice is saved in this browser.
+        </li>
+      </List>
 
       <H2>Who else handles your data</H2>
       <p>These companies process data for us, only to run Sukat:</p>
@@ -69,6 +101,9 @@ export default function PrivacyPage() {
           <b>Google sign-in</b> (if you choose Continue with Google): Google tells us your name, your
           email and an account id, so you can sign in without a Sukat password. We never get your
           Google password.
+        </li>
+        <li>
+          <b>Our email provider</b>: sends invites, password resets and email confirmations.
         </li>
         <li>
           <b>Cloudflare R2</b>: stores scanned photos.
@@ -86,7 +121,16 @@ export default function PrivacyPage() {
 
       <H2>How long we keep it</H2>
       <List>
-        <li>Account, store records, and photos: while your store uses Sukat.</li>
+        <li>Account, store records, attendance, and photos: while your store uses Sukat.</li>
+        <li>
+          Deleted photos: 30 days in the Bin, where a manager or secretary can restore them. Then
+          they are deleted for good, with what the AI read from them.
+        </li>
+        <li>
+          Links we send stop working on their own: password resets after 30 minutes, email
+          confirmations after 48 hours, staff invites after 3 days, and manager invites after 24
+          hours.
+        </li>
         <li>
           When a store asks us to close its account: we delete its data within 30 days, except what
           the law requires us to keep.
@@ -111,14 +155,15 @@ export default function PrivacyPage() {
         </li>
       </List>
       <p>
-        Store managers can download the store&apos;s products, transactions, and stock movements at
-        any time: More, then Download store data.
+        You can change your name and password yourself in More › Settings. Store managers can
+        download the store&apos;s products, transactions, and stock movements at any time: More ›
+        Download store data.
       </p>
 
       <H2>Contact</H2>
       <p>
         For privacy questions or requests, email{" "}
-        <a href={`mailto:${CONTACT_EMAIL}`} className="underline">
+        <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold text-accent-text underline">
           {CONTACT_EMAIL}
         </a>
         . We answer within 15 working days.

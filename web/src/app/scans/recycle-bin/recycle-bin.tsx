@@ -27,7 +27,7 @@ export function RecycleBin() {
   useEffect(() => {
     api<TrashedScan[]>("scans/trash").then(setItems, (e: unknown) => {
       if (e instanceof ApiError && e.status === 403) setLocked(true);
-      else setError("Could not load the Recycle bin.");
+      else setError("Could not load the Bin.");
     });
   }, []);
 
@@ -79,7 +79,7 @@ export function RecycleBin() {
 
   return (
     <>
-      <PageHeader eyebrow={items ? `${count} photo${count === 1 ? "" : "s"}` : " "} title="Recycle bin" back="/more" />
+      <PageHeader eyebrow={items ? `${count} photo${count === 1 ? "" : "s"}` : " "} title="Bin" back="/more" />
       <div className="mb-5 flex items-start gap-3">
         <p className="min-w-0 flex-1 text-sm text-muted">
           Photos here are deleted for good 30 days after they were moved here.
@@ -103,13 +103,13 @@ export function RecycleBin() {
       )}
       {locked ? (
         <Notice mascot="locked" title="Managers and secretaries only">
-          Only managers and secretaries can open the Recycle bin.
+          Only managers and secretaries can open the Bin.
         </Notice>
       ) : items === null ? (
         !error && <Loading />
       ) : items.length === 0 ? (
         <Card>
-          <MascotMessage emote="empty">The Recycle bin is empty.</MascotMessage>
+          <MascotMessage emote="empty">The Bin is empty.</MascotMessage>
         </Card>
       ) : (
         <ul className="border-t border-border">
@@ -176,7 +176,7 @@ export function RecycleBin() {
         onConfirm={deleteAll}
         onCancel={() => setConfirmAll(false)}
       >
-        Every photo in the Recycle bin and everything read from them are deleted right away. This can’t be undone.
+        Every photo in the Bin and everything read from them are deleted right away. This can’t be undone.
       </ConfirmDialog>
     </>
   );

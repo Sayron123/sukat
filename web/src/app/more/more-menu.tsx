@@ -10,8 +10,6 @@ import { Avatar, Notice, textLinkClass } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
 import { canEditProducts, type Me, type Staff } from "@/lib/types";
 
-import { ApiStatus } from "../api-status";
-
 type Item = {
   href: string;
   icon: IconName;
@@ -39,7 +37,7 @@ const GROUPS: Group[] = [
     items: [
       { href: "/stock/add", icon: "plus", title: "Add products", detail: "Type, take a photo, or upload a file", accent: true, writersOnly: true },
       { href: "/stock/archived", icon: "archive", title: "Archived products", detail: "Hidden items you can bring back" },
-      { href: "/scans/recycle-bin", icon: "trash", title: "Recycle bin", detail: "Deleted photos stay here for 30 days", writersOnly: true },
+      { href: "/scans/recycle-bin", icon: "trash", title: "Bin", detail: "Deleted photos stay here for 30 days", writersOnly: true },
     ],
   },
   {
@@ -185,9 +183,6 @@ export function MoreMenu() {
           </ul>
         </section>
       ))}
-      <div className="mt-6 text-sm text-muted">
-        <ApiStatus />
-      </div>
     </>
   );
 }
