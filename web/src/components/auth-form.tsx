@@ -12,7 +12,7 @@ import { Mascot, type Emote } from "./mascot";
 import { NewPasswordFields } from "./new-password-fields";
 import { PasswordField } from "./password-field";
 import { GoogleMark } from "./google-mark";
-import { SukatMascot } from "./sukat-mascot";
+import { SukatMascot, type Motion } from "./sukat-mascot";
 import { Button, Field, Notice, textLinkClass } from "./ui";
 
 const noopSubscribe = () => () => {};
@@ -30,14 +30,51 @@ type FieldDef = {
   placeholder?: string;
   hint?: string;
   section?: string;
+  /** A small link at the right end of the label row ("Forgot?"). */
+  labelLink?: { text: string; href: string };
 };
+
+/**
+ * Header style for an auth screen (Auth v2 design):
+ * - "brand": big mascot over the word "Sukat" (sign in).
+ * - "center": mascot over the screen's title (most screens).
+ * - "row": small mascot beside the title, for long forms (create store).
+ */
+export type AuthLayout = "brand" | "center" | "row";
+
+/** Emotes that have an animated version. The others stay as the still picture. */
+const MOTION: Partial<Record<Emote, Motion>> = {
+  normal: "wave",
+  happy: "happy",
+  confused: "confused",
+  success: "success",
+  thinking: "thinking",
+};
+
+const MASCOT_SIZE: Record<AuthLayout, number> = { brand: 140, center: 120, row: 76 };
+
+/** Bold accent link used in the auth footers ("Sign in", "Create account"). */
+// Always underlined: color alone must not be the only thing marking a link (WCAG 1.4.1).
+export const authLinkClass = "inline-flex min-h-11 items-center font-bold text-accent-text underline underline-offset-2";
+
+/** "Already have an account? Sign in" line at the end of an auth screen. */
+export function AuthPrompt({ prompt, text, href, className = "" }: { prompt: string; text: string; href: string; className?: string }) {
+  return (
+    <p className={`text-center text-[15px] text-muted ${className}`}>
+      {prompt}{" "}
+      <Link href={href} className={authLinkClass}>
+        {text}
+      </Link>
+    </p>
+  );
+}
 
 function SectionTitle({ number, title, first }: { number: number; title: string; first: boolean }) {
   return (
-    <h2 className={`flex items-center gap-2.5 text-base font-extrabold text-text ${first ? "" : "mt-2"}`}>
+    <h2 className={`flex items-center gap-2.5 text-lg font-extrabold text-text ${first ? "" : "mt-2"}`}>
       <span
         aria-hidden
-        className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-[13px] font-extrabold text-white"
+        className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full bg-text text-[13px] font-extrabold text-inverse"
       >
         {number}
       </span>
@@ -55,13 +92,27 @@ export function useHydrated() {
 }
 
 const backClass =
-  "absolute top-4 left-6 -ml-2 flex h-11 items-center gap-1.5 rounded-button px-2 text-[15px] font-semibold text-text hover:bg-surface";
+  "-ml-2.5 flex h-11 w-fit items-center gap-1 rounded-button px-2.5 text-[15px] font-bold text-text hover:bg-surface";
 
+/** The mascot for a header: animated when the emote has a motion, else the still picture. */
+function HeaderMascot({ emote, size }: { emote: Emote; size: number }) {
+  const motion = MOTION[emote];
+  return motion ? (
+    <SukatMascot motion={motion} size={size} glow alt="" />
+  ) : (
+    <Mascot emote={emote} size={size} glow alt="" />
+  );
+}
+
+/**
+ * Shared frame for every sign-in / sign-up screen: ruler strip, optional Back,
+ * mascot header, then the screen's content.
+ */
 export function AuthShell({
   title,
   subtitle,
   back,
-  mascot,
+  layout = "center",
   emote = "normal",
   inlineSubmit = false,
   children,
@@ -69,55 +120,56 @@ export function AuthShell({
   title: string;
   subtitle: ReactNode;
   back?: string | (() => void);
-  mascot?: number;
+  layout?: AuthLayout;
   emote?: Emote;
   inlineSubmit?: boolean;
   children: ReactNode;
 }) {
+  const size = MASCOT_SIZE[layout];
   return (
-    <main
-      className={`relative mx-auto flex w-full max-w-lg flex-1 flex-col px-6 ${inlineSubmit ? "pb-10" : "pb-36"} ${
-        back ? "pt-14" : "pt-8"
-      }`}
-    >
-      {typeof back === "string" && (
-        <Link href={back} className={backClass}>
-          <Icon name="arrow" />
-          Back
-        </Link>
-      )}
-      {typeof back === "function" && (
-        <button type="button" onClick={back} className={backClass}>
-          <Icon name="arrow" />
-          Back
-        </button>
-      )}
-      <div className="mb-7 flex flex-col items-center text-center">
-        {mascot && emote === "normal" ? (
-          <SukatMascot motion="wave" size={mascot} glow alt="" />
-        ) : (
-          <Mascot emote={emote} size={mascot ?? 120} glow alt="" />
+    <>
+      <div aria-hidden className="ruler-ticks h-2.5 w-full shrink-0" />
+      <main
+        className={`mx-auto flex w-full max-w-lg flex-1 flex-col px-5 ${inlineSubmit ? "pb-8" : "pb-36"} ${
+          back ? "pt-1" : "pt-6"
+        }`}
+      >
+        {typeof back === "string" && (
+          <Link href={back} className={backClass}>
+            <Icon name="arrow" size={20} />
+            Back
+          </Link>
         )}
-        {mascot ? (
-          <>
+        {typeof back === "function" && (
+          <button type="button" onClick={back} className={backClass}>
+            <Icon name="arrow" size={20} />
+            Back
+          </button>
+        )}
+        {layout === "row" ? (
+          <div className="mt-1 mb-6 flex items-center gap-3.5 motion-safe:animate-rise">
+            <HeaderMascot emote={emote} size={size} />
+            <div className="min-w-0">
+              <h1 className="text-[26px] leading-tight font-extrabold tracking-tight text-text">{title}</h1>
+              <p className="mt-1 text-[15px] leading-[21px] text-muted">{subtitle}</p>
+            </div>
+          </div>
+        ) : (
+          <div className="mb-6 flex flex-col items-center text-center motion-safe:animate-rise">
+            <HeaderMascot emote={emote} size={size} />
             <h1
-              className={`mt-2 font-brand leading-tight font-extrabold tracking-tight text-text ${
-                mascot >= 140 ? "text-[40px]" : "text-[32px]"
+              className={`mt-3 leading-tight font-extrabold tracking-tight text-text ${
+                layout === "brand" ? "font-brand text-[36px]" : "text-[26px]"
               }`}
             >
-              Sukat
+              {layout === "brand" ? "Sukat" : title}
             </h1>
-            <p className="mt-1.5 text-sm text-muted">{subtitle}</p>
-          </>
-        ) : (
-          <>
-            <h1 className="mt-3 text-[28px] leading-8.5 font-extrabold tracking-tight text-text">{title}</h1>
-            <p className="mt-2 max-w-[320px] text-[15px] leading-5.5 text-muted">{subtitle}</p>
-          </>
+            <p className="mt-1.5 max-w-[310px] text-[15px] leading-[22px] text-muted">{subtitle}</p>
+          </div>
         )}
-      </div>
-      {children}
-    </main>
+        {children}
+      </main>
+    </>
   );
 }
 
@@ -133,7 +185,8 @@ export function AuthForm({
   extra,
   done,
   agreement = false,
-  mascot,
+  layout = "center",
+  emote = "normal",
   signedOutText,
   createAccount,
   google,
@@ -144,13 +197,15 @@ export function AuthForm({
   endpoint: string;
   fields: FieldDef[];
   submitLabel: string;
-  footer?: { text: string; href: string };
+  /** Link after the form. With `prompt` it is drawn as "Prompt? Link" centered. */
+  footer?: { text: string; href: string; prompt?: string };
   back?: string;
   altLink?: { text: string; href: string };
   extra?: Record<string, string>;
   done?: string;
   agreement?: boolean;
-  mascot?: number;
+  layout?: AuthLayout;
+  emote?: Emote;
   signedOutText?: string;
   createAccount?: { prompt: string; text: string; href: string };
   google?: { mode: "login" | "signup" | "invite"; token?: string };
@@ -228,25 +283,36 @@ export function AuthForm({
       <span aria-hidden className="h-px flex-1 bg-border" />
     </div>
   );
+  // Submits the hidden #google-start form below. Only its look changed in Auth v2.
   const googleButton = google && (
     <button
       type="submit"
       form="google-start"
       disabled={!ready || pending}
-      className="flex h-12 items-center justify-center gap-2.5 rounded-button border border-line bg-surface px-4 text-[15px] font-bold text-text hover:bg-background disabled:opacity-45"
+      className="flex h-[52px] items-center justify-center gap-2.5 rounded-2xl border-[1.5px] border-border bg-surface px-4 text-base font-bold text-text press hover:bg-border/40 disabled:opacity-45"
     >
       <GoogleMark />
       Continue with Google
     </button>
   );
+  const footerLink =
+    footer &&
+    footer.href !== back &&
+    (footer.prompt ? (
+      <AuthPrompt prompt={footer.prompt} text={footer.text} href={footer.href} />
+    ) : (
+      <Link href={footer.href} className={`${textLinkClass} self-start`}>
+        {footer.text}
+      </Link>
+    ));
 
   return (
     <AuthShell
       title={title}
       subtitle={signedOut && signedOutText ? signedOutText : subtitle}
       back={back}
-      mascot={mascot}
-      emote={finished ? "success" : signedOut ? "sleeping" : "normal"}
+      layout={layout}
+      emote={finished ? "success" : signedOut ? "sleeping" : emote}
       inlineSubmit={createAccount !== undefined}
     >
       {finished ? (
@@ -259,7 +325,12 @@ export function AuthForm({
           )}
         </>
       ) : (
-        <form method="post" onSubmit={onSubmit} onChange={() => setError(null)} className="flex flex-col gap-[22px]">
+        <form
+          method="post"
+          onSubmit={onSubmit}
+          onChange={() => setError(null)}
+          className={`flex flex-col gap-[22px] ${createAccount ? "flex-1" : ""}`}
+        >
           {alert && (
             <p role="alert" className="rounded-button border border-red-edge bg-red-soft p-3 text-sm text-red">
               {alert}
@@ -291,6 +362,11 @@ export function AuthForm({
                 placeholder: f.placeholder,
                 defaultValue: f.defaultValue,
                 hint: f.hint,
+                labelAction: f.labelLink && (
+                  <Link href={f.labelLink.href} className="inline-flex min-h-8 items-center text-sm font-bold text-accent-text underline underline-offset-2">
+                    {f.labelLink.text}
+                  </Link>
+                ),
                 ...locked,
               };
               input =
@@ -318,21 +394,21 @@ export function AuthForm({
             </Link>
           )}
           {agreement && (
-            <label htmlFor="accept_terms" className="flex items-start gap-3 text-sm text-text">
+            <label htmlFor="accept_terms" className="flex items-start gap-3 text-[15px] leading-[22px] text-text">
               <input
                 id="accept_terms"
                 name="accept_terms"
                 type="checkbox"
                 required
-                className="mt-0.5 h-5 w-5 shrink-0 accent-text"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-accent"
               />
               <span>
                 I agree to the{" "}
-                <Link href="/terms" target="_blank" className="underline">
+                <Link href="/terms" target="_blank" className="font-bold text-accent-text underline">
                   Terms
                 </Link>{" "}
                 and{" "}
-                <Link href="/privacy" target="_blank" className="underline">
+                <Link href="/privacy" target="_blank" className="font-bold text-accent-text underline">
                   Privacy Policy
                 </Link>
                 .
@@ -347,22 +423,18 @@ export function AuthForm({
           {!createAccount && (
             <>
               <div className="fixed inset-x-0 bottom-0 border-t border-border bg-background">
-                <div className="mx-auto max-w-lg px-6 pt-3 pb-6">
-                  <Button type="submit" size="lg" disabled={!ready || pending}>
+                <div className="mx-auto max-w-lg px-5 pt-3 pb-6">
+                  <Button type="submit" size="lg" disabled={!ready || pending} className="rounded-2xl">
                     {pending ? "Please wait…" : submitLabel}
                   </Button>
                 </div>
               </div>
             </>
           )}
-          {footer && footer.href !== back && (
-            <Link href={footer.href} className={`${textLinkClass} self-start`}>
-              {footer.text}
-            </Link>
-          )}
+          {footerLink}
           {createAccount && (
             <>
-              <Button type="submit" size="lg" disabled={!ready || pending} className="-mt-2">
+              <Button type="submit" size="lg" disabled={!ready || pending} className="-mt-1 rounded-2xl">
                 {pending ? "Please wait…" : submitLabel}
               </Button>
               {googleButton && (
@@ -371,12 +443,12 @@ export function AuthForm({
                   {googleButton}
                 </>
               )}
-              <p className="text-center text-sm text-muted">
-                {createAccount.prompt}{" "}
-                <Link href={createAccount.href} className="inline-flex min-h-11 items-center font-bold text-accent-text underline">
-                  {createAccount.text}
-                </Link>
-              </p>
+              <AuthPrompt
+                prompt={createAccount.prompt}
+                text={createAccount.text}
+                href={createAccount.href}
+                className="mt-auto pt-4"
+              />
             </>
           )}
         </form>

@@ -34,6 +34,8 @@
   --color-bar-muted: #a8a29e;
   --color-autofill: var(--color-surface);
   --color-glow: rgb(194 65 12 / 0.16);
+  --color-tick: #a8a29e; /* auth ruler strip: every 50px */
+  --color-tick-minor: #d6d3d1; /* auth ruler strip: every 10px */
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-brand: var(--font-outfit), var(--font-inter), ui-sans-serif, sans-serif;
@@ -107,6 +109,8 @@
   --color-bar-muted: #78716c;
   --color-autofill: var(--color-surface);
   --color-glow: rgb(194 65 12 / 0.3);
+  --color-tick: #78716c;
+  --color-tick-minor: #57534e;
 }
 
 input::-ms-reveal {
@@ -201,6 +205,13 @@ body {
   & > :nth-child(n + 6) {
     animation-delay: 150ms;
   }
+}
+
+/* Tape-measure ticks along the top of the sign-in screens (Auth v2 design). */
+@utility ruler-ticks {
+  background:
+    repeating-linear-gradient(90deg, var(--color-tick) 0 2px, transparent 2px 50px) 0 0 / 100% 10px no-repeat,
+    repeating-linear-gradient(90deg, var(--color-tick-minor) 0 1px, transparent 1px 10px) 0 0 / 100% 5px no-repeat;
 }
 
 @media (prefers-reduced-motion: reduce) {

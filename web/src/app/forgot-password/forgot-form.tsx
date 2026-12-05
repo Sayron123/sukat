@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 
-import { AuthShell, useHydrated } from "@/components/auth-form";
+import { AuthPrompt, AuthShell, useHydrated } from "@/components/auth-form";
+import { Icon } from "@/components/icons";
 import { Button, Field, GhostButton, Notice, buttonClass } from "@/components/ui";
 
 const RESEND_WAIT = 30;
@@ -127,16 +128,19 @@ export function ForgotForm() {
           }}
         />
         {errorText}
-        <Button type="submit" size="lg" disabled={!ready || pending}>
+        <Button type="submit" size="lg" disabled={!ready || pending} className="rounded-2xl">
           {pending ? "Please wait…" : "Send link"}
         </Button>
-        <Link href="/login" className={linkClass}>
-          Back to sign in
-        </Link>
       </form>
-      <p className="mt-auto pt-10 text-center text-[13px] leading-relaxed text-muted">
-        Staff member? Use the email from your invite.
-      </p>
+      <div className="mt-auto flex flex-col gap-2 pt-10">
+        <div className="flex gap-2.5 rounded-[14px] border border-border bg-surface px-3.5 py-3">
+          <Icon name="users" size={20} className="mt-px text-muted" />
+          <p className="text-sm leading-5 text-muted">
+            <b className="text-text">Staff with a username?</b> Ask your manager to reset it on the Staff screen.
+          </p>
+        </div>
+        <AuthPrompt prompt="Remembered it?" text="Back to sign in" href="/login" />
+      </div>
     </AuthShell>
   );
 }
