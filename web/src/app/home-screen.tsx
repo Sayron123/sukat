@@ -6,7 +6,6 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icons";
 import { Mascot, MascotMessage } from "@/components/mascot";
 import { PageHeader } from "@/components/page-header";
-import { SukatLogo } from "@/components/sukat-logo";
 import { Avatar, Badge, Card } from "@/components/ui";
 import { TXN_TITLE } from "@/lib/labels";
 import { api } from "@/lib/api-client";
@@ -56,16 +55,13 @@ export function HomeScreen() {
 
   return (
     <>
-      <div className="flex h-14 items-end">
-        <SukatLogo />
-      </div>
       <PageHeader
         eyebrow={today || " "}
         title={me?.store_name ?? "Sukat"}
         action={
           me && (
-            <Link href="/more" aria-label="Account and settings" className="rounded-full">
-              <Avatar name={me.full_name} />
+            <Link href="/more" aria-label="Account and settings" className="rounded-full press-sm">
+              <Avatar name={me.full_name} accent />
             </Link>
           )
         }
@@ -74,28 +70,33 @@ export function HomeScreen() {
       <Link
         href="/transactions?range=today&type=sale"
         aria-label="Today's sales, open the list"
-        className="mb-4 block rounded-card border border-border bg-surface p-4 text-text press hover:bg-border/40 motion-safe:animate-rise"
+        className="mb-3.5 flex items-end justify-between gap-3 rounded-[20px] border border-border bg-surface p-4 text-text press hover:bg-border/40 motion-safe:animate-rise"
       >
-        <span className="flex items-center justify-between text-sm font-semibold text-muted">
-          <span>Today’s sales</span>
-          {sales && sales !== "error" && <ChangeBadge summary={sales} />}
+        <span className="min-w-0">
+          <span className="flex items-center gap-2 text-sm font-semibold text-muted">
+            Today’s sales
+            {sales && sales !== "error" && <ChangeBadge summary={sales} />}
+          </span>
+          <strong className="mt-1 block text-4xl leading-tight font-extrabold tracking-[-0.01em]">
+            {sales === null ? "…" : sales === "error" ? "—" : formatPeso(sales.total_centavos)}
+          </strong>
+          <span className="mt-1 block text-[13px] text-muted">
+            {sales === "error" ? "Could not load sales." : sales ? salesCount(sales) : " "}
+          </span>
         </span>
-        <strong className="mt-1 block text-[40px] leading-tight font-extrabold">
-          {sales === null ? "…" : sales === "error" ? "—" : formatPeso(sales.total_centavos)}
-        </strong>
-        <span className="mt-1 block text-sm text-muted">
-          {sales === "error" ? "Could not load sales." : sales ? salesLine(sales) : " "}
-        </span>
+        {sales && sales !== "error" && (
+          <span className="flex shrink-0 flex-col items-end gap-0.5 rounded-xl bg-background px-2.5 py-2">
+            <span className="text-xs text-muted">{comparedLabel(sales)}</span>
+            <span className="text-[15px] font-bold">{formatPeso(sales.previous.total_centavos)}</span>
+          </span>
+        )}
       </Link>
 
       <NeedsYouCard low={low} toReview={toReview} />
 
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-[17px] font-bold text-text">Recent activity</h2>
-        <Link
-          href="/transactions"
-          className="flex min-h-10 items-center text-sm font-semibold text-accent-text underline"
-        >
+        <h2 className="text-[17px] font-extrabold text-text">Recent activity</h2>
+        <Link href="/transactions" className="flex min-h-10 items-center text-sm font-bold text-accent-text">
           View all
         </Link>
       </div>
@@ -109,16 +110,16 @@ export function HomeScreen() {
           <MascotMessage emote="empty">No sales or deliveries yet. Scan a receipt to get started.</MascotMessage>
         </Card>
       ) : (
-        <ul className="stagger overflow-hidden rounded-card border border-border bg-surface">
+        <ul className="stagger overflow-hidden rounded-[20px] border border-border bg-surface">
           {recent.items.slice(0, RECENT).map((t, i) => {
             const voided = t.status === "voided";
             const sale = t.type === "sale";
             return (
               <li key={t.id} className={i > 0 ? "mx-4 border-t border-border" : "mx-4"}>
-                <Link href={`/transactions/${t.id}`} className="-mx-4 flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-border/40 active:bg-border/60">
+                <Link href={`/transactions/${t.id}`} className="-mx-4 flex min-h-15 items-center gap-3 px-3.5 py-3 transition-colors duration-150 hover:bg-border/40 active:bg-border/60">
                   <span
-                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-background ${
-                      sale && !voided ? "text-green-text" : "text-muted"
+                    className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-tile ${
+                      sale && !voided ? "text-green-text" : "text-text"
                     }`}
                   >
                     <Icon name={sale ? "receipt" : "box"} size={20} />
@@ -135,7 +136,7 @@ export function HomeScreen() {
                   {t.total_centavos > 0 && (
                     <span className="shrink-0 text-right">
                       <strong
-                        className={`block text-base font-bold ${
+                        className={`block text-[15px] font-extrabold ${
                           voided ? "text-subtle line-through" : sale ? "text-green-text" : "text-text"
                         }`}
                       >
@@ -174,18 +175,21 @@ function ChangeBadge({ summary }: { summary: SalesSummary }) {
 
 const AMOUNT_NOTE: Partial<Record<TransactionType, string>> = { sale: "money in", stock_in: "stock value" };
 
-function salesLine(sales: SalesSummary): string {
-  const count =
-    sales.sales_count === 0
-      ? "No sales yet today"
-      : `${sales.sales_count} sale${sales.sales_count === 1 ? "" : "s"} today`;
-  const before = sales.compared_to.charAt(0).toUpperCase() + sales.compared_to.slice(1);
-  return `${count} · ${before}: ${formatPeso(sales.previous.total_centavos)}`;
+function salesCount(sales: SalesSummary): string {
+  return sales.sales_count === 0
+    ? "No sales yet today"
+    : `${sales.sales_count} sale${sales.sales_count === 1 ? "" : "s"} today`;
+}
+
+/** "Same time yesterday" from the server, shown the way the design words it. */
+function comparedLabel(sales: SalesSummary): string {
+  if (sales.compared_to === "same time yesterday") return "Yesterday, same time";
+  return sales.compared_to.charAt(0).toUpperCase() + sales.compared_to.slice(1);
 }
 
 type Count = { n: number; more: boolean } | "error" | null;
 
-const needsCardClass = "mb-6 rounded-card border border-border bg-surface motion-safe:animate-rise [animation-delay:60ms]";
+const needsCardClass = "mb-6 rounded-[20px] bg-surface motion-safe:animate-rise [animation-delay:60ms]";
 
 const TONES = {
   red: { icon: "alert", tile: "bg-red-soft text-red" },
@@ -194,34 +198,36 @@ const TONES = {
 
 function NeedsYouCard({ low, toReview }: { low: Count; toReview: Count }) {
   if (low === null || toReview === null) {
-    return <div className={`${needsCardClass} p-4 text-sm text-muted`}>Checking what needs you…</div>;
+    return <div className={`${needsCardClass} border border-border p-4 text-sm text-muted`}>Checking what needs you…</div>;
   }
   if (low === "error" && toReview === "error") {
-    return <div className={`${needsCardClass} p-4 text-sm text-red`}>Could not load what needs you.</div>;
+    return <div className={`${needsCardClass} border border-border p-4 text-sm text-red`}>Could not load what needs you.</div>;
   }
-  const rows: { href: string; tone: keyof typeof TONES; text: string; detail: string }[] = [];
+  const rows: { href: string; tone: keyof typeof TONES; text: string; detail: string; action: string }[] = [];
   if (low === "error")
-    rows.push({ href: "/stock/low", tone: "red", text: "Could not load low stock", detail: "Tap to open the list" });
+    rows.push({ href: "/stock/low", tone: "red", text: "Could not load low stock", detail: "Tap to open the list", action: "Open" });
   else if (low.n > 0)
     rows.push({
       href: "/stock/low",
       tone: "red",
       text: `${low.n} ${low.n === 1 ? "product is" : "products are"} low on stock`,
       detail: "See what to reorder",
+      action: "See list",
     });
   if (toReview === "error")
-    rows.push({ href: "/scans/review", tone: "amber", text: "Could not load scans to check", detail: "Tap to open the list" });
+    rows.push({ href: "/scans/review", tone: "amber", text: "Could not load scans to check", detail: "Tap to open the list", action: "Open" });
   else if (toReview.n > 0)
     rows.push({
       href: "/scans/review",
       tone: "amber",
-      text: `${formatCount(toReview.n, toReview.more)} scanned ${toReview.n === 1 && !toReview.more ? "receipt" : "receipts"} to check`,
+      text: `Check ${formatCount(toReview.n, toReview.more)} scanned ${toReview.n === 1 && !toReview.more ? "receipt" : "receipts"}`,
       detail: "Read but not saved yet",
+      action: "Review",
     });
 
   if (rows.length === 0) {
     return (
-      <div className={`${needsCardClass} flex items-center gap-3 p-3`}>
+      <div className={`${needsCardClass} flex items-center gap-3 border border-border p-3`}>
         <Mascot emote="happy" size={56} alt="" />
         <span className="text-[15px] font-bold text-text">Nothing needs you right now</span>
       </div>
@@ -229,17 +235,22 @@ function NeedsYouCard({ low, toReview }: { low: Count; toReview: Count }) {
   }
 
   return (
-    <div className={`${needsCardClass} flex flex-col gap-2 p-3`}>
-      <div className="px-1 pt-1">
-        <h2 className="text-[17px] font-bold text-text">Needs you</h2>
-        <p className="text-[13px] text-muted">Tap one to fix it.</p>
+    <div className={`${needsCardClass} flex flex-col gap-2.5 border-[1.5px] border-amber-line p-3.5`}>
+      <div className="flex items-center justify-between">
+        <h2 className="text-[17px] font-extrabold text-text">Needs you</h2>
+        <span
+          aria-label={`${rows.length} ${rows.length === 1 ? "thing" : "things"}`}
+          className="grid h-6 min-w-6 place-items-center rounded-full bg-amber-soft px-2 text-[13px] font-extrabold text-amber-text"
+        >
+          {rows.length}
+        </span>
       </div>
       <ul className="flex flex-col gap-2">
         {rows.map((r) => (
           <li key={r.href}>
             <Link
               href={r.href}
-              className="flex min-h-15 items-center gap-3 rounded-button bg-background px-3 py-2 text-text press hover:bg-border/40"
+              className="flex min-h-15 items-center gap-3 rounded-[14px] bg-background px-3 py-2.5 text-text press hover:bg-border/40"
             >
               <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] ${TONES[r.tone].tile}`}>
                 <Icon name={TONES[r.tone].icon} size={20} />
@@ -248,7 +259,9 @@ function NeedsYouCard({ low, toReview }: { low: Count; toReview: Count }) {
                 <b className="block text-[15px]">{r.text}</b>
                 <small className="mt-0.5 block text-[13px] text-muted">{r.detail}</small>
               </span>
-              <Icon name="chevron" size={20} className="shrink-0 text-muted" />
+              <span className="grid h-9 shrink-0 place-items-center rounded-[10px] bg-text px-3.5 text-sm font-bold text-background">
+                {r.action}
+              </span>
             </Link>
           </li>
         ))}

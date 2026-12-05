@@ -33,6 +33,9 @@
   --color-bar-muted: #a8a29e;
   --color-autofill: var(--color-surface);
   --color-glow: rgb(194 65 12 / 0.16);
+  --color-tile: #f0eeec; /* icon tiles in lists */
+  --color-accent-soft: #ffedd5; /* orange icon tiles */
+  --color-amber-line: #fcd34d; /* "Needs you" card border */
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-brand: var(--font-outfit), var(--font-inter), ui-sans-serif, sans-serif;
@@ -105,6 +108,9 @@
   --color-bar-muted: #78716c;
   --color-autofill: var(--color-surface);
   --color-glow: rgb(194 65 12 / 0.3);
+  --color-tile: #33302e;
+  --color-accent-soft: #3a2a22;
+  --color-amber-line: #713f12;
 }
 
 input::-ms-reveal {
@@ -178,6 +184,15 @@ body {
   &:active:not(:disabled) {
     transform: scale(0.94);
   }
+}
+
+/* Tape-measure strip along the top of the tab screens: a tall tick every 50px, a short
+   one every 10px. */
+@utility tape-ruler {
+  background:
+    repeating-linear-gradient(90deg, var(--color-bar-muted) 0 2px, transparent 2px 50px) 0 0 / 100% 10px no-repeat,
+    repeating-linear-gradient(90deg, var(--color-line) 0 1px, transparent 1px 10px) 0 0 / 100% 5px no-repeat;
+  background-color: var(--color-background);
 }
 
 @utility stagger {

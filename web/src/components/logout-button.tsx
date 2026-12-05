@@ -5,12 +5,14 @@ import { clearSessionData } from "@/lib/session-data";
 
 import { Icon } from "./icons";
 
+/** Ends the session and goes to the sign-in screen. */
+export async function logout() {
+  await fetch("/api/auth/logout", { method: "POST" });
+  clearSessionData(); // the next person on this phone starts with an empty chat
+  hardNavigate("/login");
+}
+
 export function LogoutButton() {
-  async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    clearSessionData(); // the next person on this phone starts with an empty chat
-    hardNavigate("/login");
-  }
   return (
     <button
       type="button"
