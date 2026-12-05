@@ -115,8 +115,8 @@ export function HomeScreen() {
             const voided = t.status === "voided";
             const sale = t.type === "sale";
             return (
-              <li key={t.id} className={i > 0 ? "mx-4 border-t border-border" : "mx-4"}>
-                <Link href={`/transactions/${t.id}`} className="-mx-4 flex min-h-15 items-center gap-3 px-3.5 py-3 transition-colors duration-150 hover:bg-border/40 active:bg-border/60">
+              <li key={t.id} className={i > 0 ? "mx-3.5 border-t border-border" : "mx-3.5"}>
+                <Link href={`/transactions/${t.id}`} className="-mx-3.5 flex min-h-15 items-center gap-3 px-3.5 py-3 transition-colors duration-150 hover:bg-border/40 active:bg-border/60">
                   <span
                     className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-tile ${
                       sale && !voided ? "text-green-text" : "text-text"
@@ -238,11 +238,10 @@ function NeedsYouCard({ low, toReview }: { low: Count; toReview: Count }) {
     <div className={`${needsCardClass} flex flex-col gap-2.5 border-[1.5px] border-amber-line p-3.5`}>
       <div className="flex items-center justify-between">
         <h2 className="text-[17px] font-extrabold text-text">Needs you</h2>
-        <span
-          aria-label={`${rows.length} ${rows.length === 1 ? "thing" : "things"}`}
-          className="grid h-6 min-w-6 place-items-center rounded-full bg-amber-soft px-2 text-[13px] font-extrabold text-amber-text"
-        >
+        {/* aria-label is ignored on a plain span, so the spoken words go in sr-only text. */}
+        <span className="grid h-6 min-w-6 place-items-center rounded-full bg-amber-soft px-2 text-[13px] font-extrabold text-amber-text">
           {rows.length}
+          <span className="sr-only">{rows.length === 1 ? " thing" : " things"}</span>
         </span>
       </div>
       <ul className="flex flex-col gap-2">
