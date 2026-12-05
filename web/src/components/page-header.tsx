@@ -26,7 +26,7 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <header className="sticky top-0 z-10 -mx-5 mb-5 flex min-h-[88px] items-center justify-between gap-3 bg-background px-5 pt-[22px] pb-3.5">
+    <header className="sticky top-(--ruler-h,0px) z-10 -mx-5 mb-5 flex min-h-[88px] items-center justify-between gap-3 bg-background px-5 pt-[22px] pb-3.5">
       <div className="flex min-w-0 items-center gap-2.5">
         {back && (
           <Link href={back} aria-label="Go back" className={backClass}>
