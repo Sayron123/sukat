@@ -46,16 +46,21 @@ export function NewPasswordFields({
           value={value}
           onChange={(e) => setValue(e.target.value)}
         />
-        <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
+        <ul className="mt-2 flex flex-wrap gap-1.5">
           {PASSWORD_RULES.map((rule) => {
             const met = rule.met(value);
             return (
-              <li key={rule.label} className={`flex items-center gap-1.5 text-[13px] ${met ? "text-text" : "text-muted"}`}>
-                <span className="grid h-4 w-4 shrink-0 place-items-center">
+              <li
+                key={rule.label}
+                className={`flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-semibold transition-colors duration-150 ${
+                  met ? "border-green-edge bg-green-soft text-green-text" : "border-border bg-surface text-muted"
+                }`}
+              >
+                <span className="grid h-3.5 w-3.5 shrink-0 place-items-center">
                   {met ? (
-                    <Icon name="check" size={14} className="text-green-text" />
+                    <Icon name="check" size={14} className="motion-safe:animate-pop-in" />
                   ) : (
-                    <span className="h-3 w-3 rounded-full border-[1.5px] border-muted" />
+                    <span className="h-3 w-3 rounded-full border-[1.5px] border-current" />
                   )}
                 </span>
                 <span className="sr-only">{met ? "Done:" : "Needed:"}</span>

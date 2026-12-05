@@ -25,8 +25,9 @@ async function SignupContent({ searchParams }: { searchParams: SearchParams }) {
       alert={typeof error === "string" ? error : undefined}
       google={google}
       title="Set up your store"
-      subtitle="Set up your store and your manager account."
-      mascot={104}
+      subtitle="Your store and your manager account, in one go."
+      layout="row"
+      emote="happy"
       endpoint="/api/auth/signup"
       submitLabel="Create store"
       fields={[
@@ -34,7 +35,8 @@ async function SignupContent({ searchParams }: { searchParams: SearchParams }) {
           name: "store_name",
           label: "Store name",
           autoComplete: "organization",
-          placeholder: "Hardware (Branch)",
+          placeholder: "e.g. Dela Cruz Hardware",
+          hint: "Your staff will see this name.",
           section: "Your store",
         },
         {
@@ -43,14 +45,22 @@ async function SignupContent({ searchParams }: { searchParams: SearchParams }) {
           autoComplete: "street-address",
           maxLength: 300,
           optional: true,
+          placeholder: "e.g. Quirino Hwy, Novaliches",
           section: "Your store",
         },
-        { name: "full_name", label: "Your name", autoComplete: "name", section: "Your account" },
+        {
+          name: "full_name",
+          label: "Your name",
+          autoComplete: "name",
+          placeholder: "e.g. Juan Dela Cruz",
+          section: "Your account",
+        },
         {
           name: "email",
           label: "Email",
           type: "email",
           autoComplete: "email",
+          placeholder: "you@store.com",
           hint: "You will use this email to sign in.",
           section: "Your account",
         },
@@ -61,7 +71,7 @@ async function SignupContent({ searchParams }: { searchParams: SearchParams }) {
           section: "Your account",
         },
       ]}
-      footer={{ text: "Already have an account? Sign in", href: "/login" }}
+      footer={{ prompt: "Already have an account?", text: "Sign in", href: "/login" }}
       back="/signup"
       agreement
     />

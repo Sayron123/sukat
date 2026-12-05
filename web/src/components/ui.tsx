@@ -146,6 +146,7 @@ export function Field({
   prefix,
   suffix,
   action,
+  labelAction,
   invalid,
   compact = false,
   wrapperClassName = "",
@@ -157,12 +158,14 @@ export function Field({
   prefix?: string;
   suffix?: string;
   action?: ReactNode;
+  /** Shown at the right end of the label row, e.g. a "Forgot password?" link. Keep it one line, short. */
+  labelAction?: ReactNode;
   invalid?: boolean;
   compact?: boolean;
   wrapperClassName?: string;
 }) {
   return (
-    <div className={`flex min-w-0 flex-col ${wrapperClassName}`}>
+    <div className={`flex min-w-0 flex-col ${labelAction ? "relative" : ""} ${wrapperClassName}`}>
       <label
         htmlFor={id}
         className={compact ? "mb-1.5 text-[13px] text-subtle" : "mb-[7px] text-[13px] font-bold text-text"}
@@ -201,6 +204,9 @@ export function Field({
         {action}
       </div>
       {hint &&<p className="mt-1.5 text-[13px] leading-snug text-subtle">{hint}</p>}
+      {/* After the input in DOM order so Tab goes label → input → link, but drawn at the
+          right end of the label row. */}
+      {labelAction && <div className="absolute -top-1.5 right-0 flex h-8 items-center">{labelAction}</div>}
     </div>
   );
 }

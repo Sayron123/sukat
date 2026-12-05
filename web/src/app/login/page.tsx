@@ -24,7 +24,7 @@ async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
     <AuthForm
       title="Sign in"
       subtitle="Sign in to open your store."
-      mascot={160}
+      layout="brand"
       signedOutText="You were signed out. Sign in again to open your store."
       endpoint="/api/auth/login"
       submitLabel="Sign in"
@@ -37,10 +37,10 @@ async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
           label: "Password",
           type: "password",
           autoComplete: "current-password",
+          labelLink: { text: "Forgot password?", href: "/forgot-password" },
         },
       ]}
       createAccount={{ prompt: "New to Sukat?", text: "Create account", href: "/signup" }}
-      altLink={{ text: "Forgot your password?", href: "/forgot-password" }}
     />
   );
 }

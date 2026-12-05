@@ -52,7 +52,8 @@ async function GoogleFinish() {
       <AuthForm
         title="Set up your store"
         subtitle={`Signed in with Google as ${ticket.email}.`}
-        mascot={104}
+        layout="row"
+        emote="happy"
         endpoint="/api/auth/google/finish"
         submitLabel="Create store"
         back="/signup/manager"
