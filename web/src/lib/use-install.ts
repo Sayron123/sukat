@@ -124,13 +124,33 @@ export function useInstallMode(): InstallMode {
   return useSyncExternalStore(subscribe, mode, () => "unknown");
 }
 
-/** The browser this page is open in, for the in-app warning ("Open it in Safari"). */
-export function useIsIos(): boolean {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => isIos(navigator.userAgent, navigator.maxTouchPoints),
-    () => false,
-  );
+export type Platform = "ios" | "android" | "desktop";
+
+function platform(): Platform {
+  const ua = navigator.userAgent;
+  if (isIos(ua, navigator.maxTouchPoints)) return "ios";
+  if (/Android/i.test(ua)) return "android";
+  return "desktop";
+}
+
+/** iPhone/iPad, Android, or a computer. null on the server, before the browser is checked. */
+export function usePlatform(): Platform | null {
+  return useSyncExternalStore(noopSubscribe, platform, () => null);
+}
+
+/** True when the browser has handed us an install prompt (Chrome, Edge, Samsung Internet). */
+export function useCanPrompt(): boolean {
+  return useSyncExternalStore(subscribe, () => deferred !== null, () => false);
+}
+
+/** Running as the installed app, or installed from this browser. */
+export function useInstalled(): boolean {
+  return useSyncExternalStore(subscribe, () => isStandalone() || installedHere(), () => false);
+}
+
+/** Inside Facebook, Messenger, Instagram or TikTok. */
+export function useInAppBrowser(): boolean {
+  return useSyncExternalStore(noopSubscribe, () => isInAppBrowser(navigator.userAgent), () => false);
 }
 
 const noopSubscribe = () => () => {};
