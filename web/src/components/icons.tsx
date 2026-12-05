@@ -247,6 +247,8 @@ const PATHS = {
       <path d="M12 7.5v6M9.5 11l2.5 2.5 2.5-2.5M8 21h8" />
     </>
   ),
+  /** Scan corners around lines of text: "Sukat reads it". */
+  "scan-text": <path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 10h8M8 14h5" />,
   copy: (
     <>
       <rect x="8" y="8" width="12" height="12" rx="2" />

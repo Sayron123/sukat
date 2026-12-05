@@ -1,141 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore } from "react";
 
-import { promptInstall, useInstallMode, useIsIos } from "@/lib/use-install";
+import { promptInstall, useInstallMode } from "@/lib/use-install";
 
-import { Icon, type IconName } from "./icons";
+import { Icon } from "./icons";
 import { Mascot } from "./mascot";
 import { Button, buttonClass, ghostButtonClass } from "./ui";
-
-type Step = { icon: IconName; text: ReactNode; hint?: ReactNode };
-
-const IOS_STEPS: Step[] = [
-  {
-    icon: "share",
-    text: (
-      <>
-        Tap <b>Share</b>
-      </>
-    ),
-    hint: "In Safari it is in the bar at the bottom. On newer iPhones, tap ··· first.",
-  },
-  {
-    icon: "add-square",
-    text: (
-      <>
-        Tap <b>Add to Home Screen</b>
-      </>
-    ),
-    hint: "Scroll down the list if you don’t see it.",
-  },
-  {
-    icon: "check",
-    text: (
-      <>
-        Tap <b>Add</b>
-      </>
-    ),
-    hint: "Sukat is now on your home screen.",
-  },
-];
-
-const ANDROID_STEPS: Step[] = [
-  {
-    icon: "dots",
-    text: (
-      <>
-        Tap the menu <b>⋮</b>
-      </>
-    ),
-    hint: "At the top right of Chrome.",
-  },
-  {
-    icon: "phone",
-    text: (
-      <>
-        Tap <b>Install app</b> or <b>Add to Home screen</b>
-      </>
-    ),
-    hint: "In Samsung Internet, tap ☰, then Add page to, then Home screen.",
-  },
-  {
-    icon: "check",
-    text: (
-      <>
-        Tap <b>Install</b>
-      </>
-    ),
-    hint: "Sukat is now on your home screen.",
-  },
-];
-
-const DESKTOP_STEPS: Step[] = [
-  {
-    icon: "install",
-    text: (
-      <>
-        Click <b>Install</b> in the address bar
-      </>
-    ),
-    hint: "Works in Chrome and Edge. On a Mac in Safari, use File, then Add to Dock.",
-  },
-  {
-    icon: "dots",
-    text: (
-      <>
-        Or open the menu <b>⋮</b> and choose <b>Install Sukat</b>
-      </>
-    ),
-  },
-];
-
-const IN_APP_STEPS: Step[] = [
-  {
-    icon: "dots-h",
-    text: (
-      <>
-        Tap <b>···</b> or <b>⋮</b> at the top
-      </>
-    ),
-  },
-  {
-    icon: "forward",
-    text: (
-      <>
-        Tap <b>Open in browser</b>
-      </>
-    ),
-    hint: "It may say Open in Chrome or Open in Safari.",
-  },
-];
-
-/** Numbered steps, each with the button to look for. */
-export function StepList({ steps }: { steps: Step[] }) {
-  return (
-    <ol className="@container flex flex-col gap-2">
-      {steps.map((s, i) => (
-        <li key={i} className="flex items-center gap-3 rounded-[14px] bg-background px-3 py-2.5">
-          <span
-            aria-hidden
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-text text-sm font-extrabold text-background"
-          >
-            {i + 1}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] text-text">{s.text}</span>
-            {s.hint && <small className="mt-0.5 block text-[13px] leading-snug text-muted">{s.hint}</small>}
-          </span>
-          {/* Dropped when the list is very narrow (big text, 200% zoom) so the words keep their room. */}
-          <span className="hidden h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-tile text-text @[16rem]:grid">
-            <Icon name={s.icon} size={22} />
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 const noopSubscribe = () => () => {};
 const installUrl = () => `${location.origin}/install`;
@@ -198,51 +70,6 @@ export function InstallButton({ className = "", size = "lg" }: { className?: str
       Install Sukat
     </Button>
   );
-}
-
-/** The right way to install for this visitor's device, for the /install page. */
-export function InstallGuide() {
-  const mode = useInstallMode();
-  const ios = useIsIos();
-
-  if (mode === "unknown") {
-    return <p className="text-sm text-muted">Checking your browser…</p>;
-  }
-
-  if (mode === "installed") {
-    return (
-      <div className="flex items-center gap-3">
-        <Mascot emote="success" size={56} alt="" />
-        <p className="text-[15px] leading-snug text-text">
-          <b>Sukat is installed.</b> <span className="text-muted">Open it from your home screen.</span>
-        </p>
-      </div>
-    );
-  }
-
-  if (mode === "prompt") {
-    return (
-      <div className="flex flex-col gap-2">
-        <InstallButton />
-        <p className="text-center text-[13px] text-muted">Your browser will ask you to confirm.</p>
-      </div>
-    );
-  }
-
-  if (mode === "in-app") {
-    return (
-      <div className="flex flex-col gap-4">
-        <p className="text-[15px] leading-snug text-text">
-          This app’s browser can’t install Sukat. Open this page in <b>{ios ? "Safari" : "Chrome"}</b> first.
-        </p>
-        <StepList steps={IN_APP_STEPS} />
-        <CopyLink />
-      </div>
-    );
-  }
-
-  const steps = mode === "ios" ? IOS_STEPS : mode === "android" ? ANDROID_STEPS : DESKTOP_STEPS;
-  return <StepList steps={steps} />;
 }
 
 const CARD_HIDDEN_KEY = "sukat-install-card-hidden";
