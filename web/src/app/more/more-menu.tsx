@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Icon, type IconName } from "@/components/icons";
-import { logout } from "@/components/logout-button";
+import { SignOutError, useLogout } from "@/components/logout-button";
 import { PageHeader } from "@/components/page-header";
 import { Avatar, Notice, textLinkClass } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
@@ -104,6 +104,7 @@ function VerifyEmailNotice({ email }: { email: string }) {
 export function MoreMenu() {
   const [me, setMe] = useState<Me | null>(null);
   const [staffCount, setStaffCount] = useState<number | null>(null);
+  const signOut = useLogout();
   useEffect(() => {
     api<Me>("auth/me").then(setMe, () => {});
     api<Staff[]>("staff").then((s) => setStaffCount(s.length), () => {});
@@ -165,10 +166,20 @@ export function MoreMenu() {
             ))}
             {g.title === "App" && (
               <li className="border-t border-border">
-                <button type="button" onClick={logout} className={`${rowClass} w-full text-red`}>
+                <button
+                  type="button"
+                  onClick={() => void signOut.signOut()}
+                  disabled={signOut.pending}
+                  className={`${rowClass} w-full text-red disabled:opacity-60`}
+                >
                   <Tile icon="logout" tone="red" />
-                  <b className="flex-1 text-base">Sign out</b>
+                  <b className="flex-1 text-base">{signOut.pending ? "Signing out…" : "Sign out"}</b>
                 </button>
+                {signOut.failed && (
+                  <div className="px-4 pb-3">
+                    <SignOutError />
+                  </div>
+                )}
               </li>
             )}
           </ul>

@@ -69,7 +69,6 @@ export function HomeScreen() {
 
       <Link
         href="/transactions?range=today&type=sale"
-        aria-label="Today's sales, open the list"
         className="mb-3.5 flex items-end justify-between gap-3 rounded-[20px] border border-border bg-surface p-4 text-text press hover:bg-border/40 motion-safe:animate-rise"
       >
         <span className="min-w-0">

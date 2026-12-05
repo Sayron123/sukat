@@ -122,8 +122,9 @@ function Chat() {
       />
 
       {empty ? (
-        // Centered in the space between the header and the question bar.
-        <div className="flex min-h-[calc(100dvh-var(--ruler-h,0px)-108px-var(--nav-h,0px)-104px)] flex-col items-center justify-center pb-2 text-center">
+        // Centered in the space between the header and the question bar (and the offline
+        // banner, when it shows).
+        <div className="flex min-h-[calc(100dvh-var(--offline-h,0px)-var(--ruler-h,0px)-108px-var(--nav-h,0px)-104px)] flex-col items-center justify-center pb-2 text-center">
           <SukatMascot motion="wave" size={150} glow alt="" className="mx-auto mb-2" />
           <h2 className="text-2xl leading-tight font-extrabold text-text">What do you want to know?</h2>
           <p className="mx-auto mt-2 mb-5 max-w-75 text-[15px] leading-normal text-muted">
