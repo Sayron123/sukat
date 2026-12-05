@@ -30,7 +30,7 @@ type FieldDef = {
   placeholder?: string;
   hint?: string;
   section?: string;
-  /** A small link at the right end of the label row ("Forgot?"). */
+  /** A small link at the right end of the label row ("Forgot password?"). */
   labelLink?: { text: string; href: string };
 };
 
@@ -394,14 +394,23 @@ export function AuthForm({
             </Link>
           )}
           {agreement && (
-            <label htmlFor="accept_terms" className="flex items-start gap-3 text-[15px] leading-[22px] text-text">
-              <input
-                id="accept_terms"
-                name="accept_terms"
-                type="checkbox"
-                required
-                className="mt-0.5 h-5 w-5 shrink-0 accent-accent"
-              />
+            <label htmlFor="accept_terms" className="flex cursor-pointer items-start gap-3 text-[15px] leading-6 text-text">
+              {/* Real checkbox (keeps required, keyboard and form value), drawn as the design's
+                  rounded box; the check mark shows through when it is ticked. */}
+              <span className="relative grid h-6 w-6 shrink-0 place-items-center">
+                <input
+                  id="accept_terms"
+                  name="accept_terms"
+                  type="checkbox"
+                  required
+                  className="peer h-6 w-6 cursor-pointer appearance-none rounded-[7px] border-2 border-muted bg-surface transition-colors duration-150 checked:border-accent checked:bg-accent"
+                />
+                <Icon
+                  name="check"
+                  size={16}
+                  className="pointer-events-none absolute text-white opacity-0 peer-checked:opacity-100 peer-checked:motion-safe:animate-pop-in"
+                />
+              </span>
               <span>
                 I agree to the{" "}
                 <Link href="/terms" target="_blank" className="font-bold text-accent-text underline">

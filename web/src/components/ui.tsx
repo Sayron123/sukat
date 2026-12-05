@@ -158,7 +158,7 @@ export function Field({
   prefix?: string;
   suffix?: string;
   action?: ReactNode;
-  /** Shown at the right end of the label row, e.g. a "Forgot?" link. Keep it one line, short. */
+  /** Shown at the right end of the label row, e.g. a "Forgot password?" link. Keep it one line, short. */
   labelAction?: ReactNode;
   invalid?: boolean;
   compact?: boolean;

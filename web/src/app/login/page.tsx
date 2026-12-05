@@ -37,7 +37,7 @@ async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
           label: "Password",
           type: "password",
           autoComplete: "current-password",
-          labelLink: { text: "Forgot?", href: "/forgot-password" },
+          labelLink: { text: "Forgot password?", href: "/forgot-password" },
         },
       ]}
       createAccount={{ prompt: "New to Sukat?", text: "Create account", href: "/signup" }}
