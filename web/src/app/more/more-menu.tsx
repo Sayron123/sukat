@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Icon, type IconName } from "@/components/icons";
-import { LogoutButton } from "@/components/logout-button";
-import { PageHeader, headerIconClass } from "@/components/page-header";
+import { SignOutError, useLogout } from "@/components/logout-button";
+import { PageHeader } from "@/components/page-header";
 import { Avatar, Notice, textLinkClass } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
 import { canEditProducts, type Me, type Staff } from "@/lib/types";
@@ -17,27 +17,29 @@ type Item = {
   icon: IconName;
   title: string;
   detail: string;
+  /** Orange tile, for the AI and "add" rows. */
+  accent?: boolean;
   writersOnly?: boolean;
   managersOnly?: boolean;
 };
 
-type Group = { title?: string; items: Item[] };
+type Group = { title: string; items: Item[] };
 
 const GROUPS: Group[] = [
   {
     title: "Store",
     items: [
       { href: "/transactions", icon: "history", title: "History", detail: "Sales and stock movements" },
-      { href: "/scans/recycle-bin", icon: "trash", title: "Recycle bin", detail: "Deleted photos stay here for 30 days", writersOnly: true },
-      { href: "/more/export", icon: "download", title: "Download store data", detail: "Save a copy you can open in Excel", managersOnly: true },
-      { href: "/more/ai-usage", icon: "sukat", title: "AI usage", detail: "This month's spending and limit", managersOnly: true },
+      { href: "/more/ai-usage", icon: "sparkle", title: "AI usage", detail: "This month’s spending and limit", accent: true, managersOnly: true },
+      { href: "/more/export", icon: "download", title: "Download store data", detail: "A copy you can open in Excel", managersOnly: true },
     ],
   },
   {
     title: "Products",
     items: [
-      { href: "/stock/add", icon: "plus", title: "Add products", detail: "Type, take a photo, or upload a file", writersOnly: true },
+      { href: "/stock/add", icon: "plus", title: "Add products", detail: "Type, take a photo, or upload a file", accent: true, writersOnly: true },
       { href: "/stock/archived", icon: "archive", title: "Archived products", detail: "Hidden items you can bring back" },
+      { href: "/scans/recycle-bin", icon: "trash", title: "Recycle bin", detail: "Deleted photos stay here for 30 days", writersOnly: true },
     ],
   },
   {
@@ -48,9 +50,29 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    items: [{ href: "/privacy", icon: "check", title: "Privacy and terms", detail: "What we store and why" }],
+    title: "App",
+    items: [
+      { href: "/more/settings", icon: "sliders", title: "Settings", detail: "Name, store, password" },
+      { href: "/privacy", icon: "help", title: "Privacy and terms", detail: "What we store and why" },
+    ],
   },
 ];
+
+const rowClass =
+  "flex min-h-15 items-center gap-3 px-3.5 py-2 text-left transition-colors duration-150 hover:bg-border/40 active:bg-border/60";
+
+function Tile({ icon, tone = "plain" }: { icon: IconName; tone?: "plain" | "accent" | "red" }) {
+  const colors = {
+    plain: "bg-tile text-text",
+    accent: "bg-accent-soft text-accent-text",
+    red: "bg-red-soft text-red",
+  }[tone];
+  return (
+    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] ${colors}`}>
+      <Icon name={icon} size={20} />
+    </span>
+  );
+}
 
 function VerifyEmailNotice({ email }: { email: string }) {
   const [status, setStatus] = useState<string | null>(null);
@@ -65,7 +87,7 @@ function VerifyEmailNotice({ email }: { email: string }) {
   }
 
   return (
-    <Notice title="Confirm your email" className="mt-6">
+    <Notice title="Confirm your email" className="mt-4">
       Photo reading and the AI assistant unlock after you confirm.
       {status ? (
         <p className="mt-1">{status}</p>
@@ -82,6 +104,7 @@ function VerifyEmailNotice({ email }: { email: string }) {
 export function MoreMenu() {
   const [me, setMe] = useState<Me | null>(null);
   const [staffCount, setStaffCount] = useState<number | null>(null);
+  const signOut = useLogout();
   useEffect(() => {
     api<Me>("auth/me").then(setMe, () => {});
     api<Staff[]>("staff").then((s) => setStaffCount(s.length), () => {});
@@ -101,30 +124,38 @@ export function MoreMenu() {
 
   return (
     <>
-      <PageHeader eyebrow={me?.store_name ?? " "} title="More" />
+      <PageHeader title="More" />
       {me && (
-        <div className="flex items-center gap-3 rounded-card border border-border bg-surface px-4 py-3">
+        <Link
+          href="/more/settings"
+          aria-label={`${me.full_name}, ${me.role}. Open settings`}
+          className="flex items-center gap-3 rounded-[18px] border border-border bg-surface p-3.5 text-text press hover:bg-border/40 motion-safe:animate-rise"
+        >
           <Avatar name={me.full_name} large accent />
-          <div className="min-w-0 flex-1">
-            <b className="block truncate text-base text-text">{me.full_name}</b>
-            <span className="mt-0.5 block truncate text-[13px] text-muted capitalize">{me.role}</span>
-          </div>
-          <Link href="/more/settings" aria-label="Settings" title="Settings" className={`${headerIconClass} -mr-2`}>
-            <Icon name="settings" />
-          </Link>
-        </div>
+          <span className="min-w-0 flex-1">
+            <b className="block truncate text-[17px] font-extrabold">{me.full_name}</b>
+            <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
+              <span className="font-bold text-accent-text capitalize">{me.role}</span>
+              {me.store_name && (
+                <>
+                  <span aria-hidden>·</span>
+                  <span className="truncate">{me.store_name}</span>
+                </>
+              )}
+            </span>
+          </span>
+          <Icon name="chevron" size={20} className="text-muted" />
+        </Link>
       )}
       {me?.email_confirmation && <VerifyEmailNotice email={me.email ?? ""} />}
       {groups.map((g) => (
-        <section key={g.title ?? g.items[0].href} className="mt-4">
-          {g.title && (
-            <h2 className="mb-2 px-1 text-xs font-bold tracking-[0.06em] text-muted uppercase">{g.title}</h2>
-          )}
+        <section key={g.title} className="mt-4.5">
+          <h2 className="mb-2 px-1 text-xs font-bold tracking-[0.06em] text-muted uppercase">{g.title}</h2>
           <ul className="stagger overflow-hidden rounded-card border border-border bg-surface">
             {g.items.map((i, n) => (
               <li key={i.href} className={n > 0 ? "border-t border-border" : ""}>
-                <Link href={i.href} className="flex min-h-15 items-center gap-3.5 px-4 py-2.5 text-text transition-colors duration-150 hover:bg-border/40 active:bg-border/60">
-                  <Icon name={i.icon} size={22} />
+                <Link href={i.href} className={`${rowClass} text-text`}>
+                  <Tile icon={i.icon} tone={i.accent ? "accent" : "plain"} />
                   <span className="min-w-0 flex-1">
                     <b className="block text-base">{i.title}</b>
                     <small className="mt-0.5 block text-[13px] text-muted">{detailFor(i)}</small>
@@ -133,12 +164,27 @@ export function MoreMenu() {
                 </Link>
               </li>
             ))}
+            {g.title === "App" && (
+              <li className="border-t border-border">
+                <button
+                  type="button"
+                  onClick={() => void signOut.signOut()}
+                  disabled={signOut.pending}
+                  className={`${rowClass} w-full text-red disabled:opacity-60`}
+                >
+                  <Tile icon="logout" tone="red" />
+                  <b className="flex-1 text-base">{signOut.pending ? "Signing out…" : "Sign out"}</b>
+                </button>
+                {signOut.failed && (
+                  <div className="px-4 pb-3">
+                    <SignOutError />
+                  </div>
+                )}
+              </li>
+            )}
           </ul>
         </section>
       ))}
-      <div className="mt-6">
-        <LogoutButton />
-      </div>
       <div className="mt-6 text-sm text-muted">
         <ApiStatus />
       </div>

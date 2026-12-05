@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { Icon } from "@/components/icons";
+import { Icon, type IconName } from "@/components/icons";
 import { SukatMascot } from "@/components/sukat-mascot";
 import { PageHeader, headerIconClass } from "@/components/page-header";
 import { GhostButton, Loading } from "@/components/ui";
@@ -11,11 +11,11 @@ import type { ChatData, ChatOut, ChatRole } from "@/lib/types";
 
 import { ChatDataView, basisLine } from "./chat-data";
 
-const SUGGESTIONS = [
-  "Top product this week",
-  "Best seller this month",
-  "What’s low on stock?",
-  "Sales today vs yesterday",
+const SUGGESTIONS: { q: string; icon: IconName }[] = [
+  { q: "Top product this week", icon: "trend" },
+  { q: "Best seller this month", icon: "star" },
+  { q: "What’s low on stock?", icon: "filter" },
+  { q: "Sales today vs yesterday", icon: "bars" },
 ];
 const STORAGE_KEY = "sukat-chat";
 const HISTORY = 10; // the server only reads the last 10 messages anyway
@@ -122,24 +122,31 @@ function Chat() {
       />
 
       {empty ? (
-        <div className="pt-2 pb-4 text-center">
-          <SukatMascot motion="wave" size={140} glow alt="" className="mx-auto mb-6" />
+        // Centered in the space between the header and the question bar (and the offline
+        // banner, when it shows).
+        <div className="flex min-h-[calc(100dvh-var(--offline-h,0px)-var(--ruler-h,0px)-108px-var(--nav-h,0px)-104px)] flex-col items-center justify-center pb-2 text-center">
+          <SukatMascot motion="wave" size={150} glow alt="" className="mx-auto mb-2" />
           <h2 className="text-2xl leading-tight font-extrabold text-text">What do you want to know?</h2>
-          <p className="mx-auto mt-2 mb-6 max-w-72 text-[15px] leading-snug text-muted">
-            Ask about sales, products, or stock. I answer from your store records.
+          <p className="mx-auto mt-2 mb-5 max-w-75 text-[15px] leading-normal text-muted">
+            I answer from your sales, products and stock records.
           </p>
-          <div className="stagger flex flex-col gap-2.5 text-left" role="group" aria-label="Suggested questions">
-            {SUGGESTIONS.map((q) => (
-              <button
-                key={q}
-                type="button"
-                onClick={() => ask(q)}
-                className="flex min-h-14 items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 text-base font-bold text-text press hover:bg-border/40"
-              >
-                {q}
-                <Icon name="chevron" size={20} className="text-muted" />
-              </button>
-            ))}
+          <div className="w-full text-left" role="group" aria-labelledby="try-asking">
+            <p id="try-asking" className="mb-2 px-0.5 text-xs font-bold tracking-[0.06em] text-muted uppercase">
+              Try asking
+            </p>
+            <div className="stagger grid grid-cols-2 gap-2">
+              {SUGGESTIONS.map(({ q, icon }) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => ask(q)}
+                  className="flex min-h-14 items-center gap-2.5 rounded-card border border-border bg-surface px-3 py-2.5 text-left text-sm leading-snug font-bold text-text press hover:bg-border/40"
+                >
+                  <Icon name={icon} size={18} className="text-accent-text" />
+                  <span>{q}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       ) : (
@@ -186,24 +193,26 @@ function Chat() {
         }}
         className="fixed inset-x-0 bottom-[var(--nav-h,0px)] z-10 bg-background"
       >
-        <div className="mx-auto flex h-[68px] max-w-lg gap-2.5 px-4 py-2">
-          <input
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            maxLength={MAX_CHARS}
-            placeholder="Type your question…"
-            aria-label="Your question"
-            enterKeyHint="send"
-            className="min-w-0 flex-1 rounded-card border-[1.5px] border-line bg-surface px-4 text-[15px] text-text outline-none placeholder:text-subtle focus:border-text focus:ring-1 focus:ring-text"
-          />
-          <button
-            type="submit"
-            aria-label="Send"
-            disabled={!text.trim() || status.name === "loading"}
-            className="grid w-[52px] shrink-0 place-items-center rounded-card bg-accent text-white transition-[background-color,color,transform] duration-150 hover:bg-accent-pressed active:scale-[.94] disabled:border disabled:border-border disabled:bg-surface disabled:text-subtle disabled:active:scale-100"
-          >
-            <Icon name="forward" size={22} />
-          </button>
+        <div className="mx-auto max-w-lg px-4 py-3">
+          <div className="flex h-14 items-center gap-2 rounded-[28px] border-[1.5px] border-line bg-surface pr-1.5 pl-4 transition-colors duration-150 focus-within:border-text">
+            <input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={MAX_CHARS}
+              placeholder="Ask about your store…"
+              aria-label="Your question"
+              enterKeyHint="send"
+              className="min-w-0 flex-1 bg-transparent text-base text-text outline-none placeholder:text-muted"
+            />
+            <button
+              type="submit"
+              aria-label="Send"
+              disabled={!text.trim() || status.name === "loading"}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-white transition-[background-color,color,transform] duration-150 hover:bg-accent-pressed active:scale-[.94] disabled:bg-border disabled:text-muted disabled:active:scale-100"
+            >
+              <Icon name="up" size={20} />
+            </button>
+          </div>
         </div>
       </form>
     </>

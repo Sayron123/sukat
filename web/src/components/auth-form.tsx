@@ -128,7 +128,7 @@ export function AuthShell({
   const size = MASCOT_SIZE[layout];
   return (
     <>
-      <div aria-hidden className="ruler-ticks h-2.5 w-full shrink-0" />
+      <div aria-hidden className="tape-ruler h-2.5 w-full shrink-0" />
       <main
         className={`mx-auto flex w-full max-w-lg flex-1 flex-col px-5 ${inlineSubmit ? "pb-8" : "pb-36"} ${
           back ? "pt-1" : "pt-6"
