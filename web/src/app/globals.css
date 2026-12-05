@@ -20,6 +20,7 @@
   --color-dark: #0c0a09; /* camera screen */
   --color-inverse: #ffffff;
   --color-accent-text: #c2410c;
+  --color-accent-soft: #ffedd5; /* icon tiles on surface cards */
   --color-red-fill: #dc2626;
   --color-red-soft: #fee2e2;
   --color-red-edge: #fecaca;
@@ -93,6 +94,7 @@
   --color-red: #fca5a5;
   --color-inverse: #1c1917;
   --color-accent-text: #fb923c;
+  --color-accent-soft: #3a2a22;
   --color-red-soft: #450a0a;
   --color-red-edge: #7f1d1d;
   --color-amber-soft: #422006;

@@ -20,7 +20,7 @@ export type ProductDeleteResult = { deleted: number };
 
 export type ProductArchiveResult = { ids: string[] };
 
-export type ProductCounts = { no_price: number; out_of_stock: number };
+export type ProductCounts = { total: number; archived: number; no_price: number; out_of_stock: number };
 
 export type Staff = {
   member_id: string;

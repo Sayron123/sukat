@@ -1,11 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { ActionDock } from "@/components/action-dock";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { Icon } from "@/components/icons";
+import { Icon, type IconName } from "@/components/icons";
 import { MascotMessage } from "@/components/mascot";
 import { PageHeader, headerIconClass } from "@/components/page-header";
 import { ScanButton } from "@/components/scan-button";
@@ -89,6 +90,9 @@ export function StockList() {
   }, [reload]);
   const filtering = debounced !== "" || category !== null || noPrice || outOfStock;
   const allSelected = selected !== null && data !== null && data.total > 0 && selected.size >= data.total;
+  // The store has no products at all (archived ones aside): show the first-run screen
+  // instead of the list. Falls back to the unfiltered list total if counts didn't load.
+  const firstRun = selected === null && (counts ? counts.total === 0 : data !== null && data.total === 0 && !filtering);
 
   function toggle(id: string) {
     if (press.isHolding()) return;
@@ -166,7 +170,7 @@ export function StockList() {
         />
       ) : (
         <PageHeader
-          eyebrow={data ? `${data.total} product${data.total === 1 ? "" : "s"}` : " "}
+          eyebrow={firstRun ? "Getting started" : data ? `${data.total} product${data.total === 1 ? "" : "s"}` : " "}
           title="Stock"
           action={
             canEdit && (
@@ -182,63 +186,63 @@ export function StockList() {
         />
       )}
 
-      <div inert={selected !== null} className={selected ? "opacity-50" : undefined}>
-        <SearchBox
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setPage(1);
-          }}
-          maxLength={80}
-          placeholder="Search products"
-          aria-label="Search products (name or other name, e.g. sem, bakal 10mm)"
-        />
-
-        <div
-          className="-mx-5 mt-4 mb-3 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]"
-          role="group"
-          aria-label="Category"
-        >
-          <Chip selected={category === null} onClick={() => (setCategory(null), setPage(1))}>
-            All
-          </Chip>
-          {CATEGORIES.map((c) => (
-            <Chip key={c} selected={category === c} onClick={() => (setCategory(c), setPage(1))}>
-              {c}
-            </Chip>
-          ))}
-        </div>
-
-        <div className="-mx-5 mb-[22px] flex items-center gap-2 overflow-x-auto px-5 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]">
-          <ArchivedPill
-            ids={archived}
-            busy={busy}
-            onUndo={undoArchive}
+      {!firstRun && (
+        <div inert={selected !== null} className={selected ? "opacity-50" : undefined}>
+          <SearchBox
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+            maxLength={80}
+            placeholder="Search products"
+            aria-label="Search products (name or other name, e.g. sem, bakal 10mm)"
           />
-          {canEdit && (noPrice || (counts?.no_price ?? 0) > 0) && (
-            <FilterPill
-              on={noPrice}
-              colors={
-                noPrice
-                  ? "border-amber-text bg-amber-text text-amber-soft"
-                  : "border-amber-edge bg-amber-soft text-amber-text"
-              }
-              onClick={() => (setNoPrice(!noPrice), setPage(1))}
-            >
-              No price · {counts?.no_price ?? 0}
-            </FilterPill>
-          )}
-          {(outOfStock || (counts?.out_of_stock ?? 0) > 0) && (
-            <FilterPill
-              on={outOfStock}
-              colors={outOfStock ? "border-red-fill bg-red-fill text-white" : "border-red-edge bg-red-soft text-red"}
-              onClick={() => (setOutOfStock(!outOfStock), setPage(1))}
-            >
-              Out of stock · {counts?.out_of_stock ?? 0}
-            </FilterPill>
-          )}
+
+          <div
+            className="-mx-5 mt-4 mb-3 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]"
+            role="group"
+            aria-label="Category"
+          >
+            <Chip selected={category === null} onClick={() => (setCategory(null), setPage(1))}>
+              All
+            </Chip>
+            {CATEGORIES.map((c) => (
+              <Chip key={c} selected={category === c} onClick={() => (setCategory(c), setPage(1))}>
+                {c}
+              </Chip>
+            ))}
+          </div>
+
+          <div className="-mx-5 mb-[22px] flex items-center gap-2 overflow-x-auto px-5 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]">
+            {((counts?.archived ?? 0) > 0 || archived.length > 0) && (
+              <ArchivedPill ids={archived} busy={busy} onUndo={undoArchive} />
+            )}
+            {canEdit && (noPrice || (counts?.no_price ?? 0) > 0) && (
+              <FilterPill
+                on={noPrice}
+                colors={
+                  noPrice
+                    ? "border-amber-text bg-amber-text text-amber-soft"
+                    : "border-amber-edge bg-amber-soft text-amber-text"
+                }
+                onClick={() => (setNoPrice(!noPrice), setPage(1))}
+              >
+                No price · {counts?.no_price ?? 0}
+              </FilterPill>
+            )}
+            {(outOfStock || (counts?.out_of_stock ?? 0) > 0) && (
+              <FilterPill
+                on={outOfStock}
+                colors={outOfStock ? "border-red-fill bg-red-fill text-white" : "border-red-edge bg-red-soft text-red"}
+                onClick={() => (setOutOfStock(!outOfStock), setPage(1))}
+              >
+                Out of stock · {counts?.out_of_stock ?? 0}
+              </FilterPill>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {error && (
         <p role="alert" className="mb-3 text-sm text-red">
@@ -246,7 +250,9 @@ export function StockList() {
         </p>
       )}
 
-      {!data ? (
+      {firstRun && me ? (
+        <FirstRun canEdit={canEdit} />
+      ) : !data || firstRun ? (
         <StockRowsSkeleton />
       ) : data.items.length === 0 ? (
         <Card className="text-center">
@@ -285,21 +291,23 @@ export function StockList() {
         </div>
       )}
 
-      <ActionDock>
-        {selected ? (
-          <Button
-            type="button"
-            size="lg"
-            icon="archive"
-            disabled={selected.size === 0}
-            onClick={() => setConfirming(true)}
-          >
-            {selected.size > 0 ? `Archive (${selected.size})` : "Archive"}
-          </Button>
-        ) : (
-          <ScanButton />
-        )}
-      </ActionDock>
+      {!firstRun && (
+        <ActionDock>
+          {selected ? (
+            <Button
+              type="button"
+              size="lg"
+              icon="archive"
+              disabled={selected.size === 0}
+              onClick={() => setConfirming(true)}
+            >
+              {selected.size > 0 ? `Archive (${selected.size})` : "Archive"}
+            </Button>
+          ) : (
+            <ScanButton />
+          )}
+        </ActionDock>
+      )}
 
       <ConfirmDialog
         open={confirming}
@@ -314,6 +322,123 @@ export function StockList() {
       </ConfirmDialog>
 
     </>
+  );
+}
+
+/**
+ * First-run screen for a store with no products: the ways to add them.
+ * Assumes the user's role is already loaded (the parent waits for `me`), so the
+ * wording never flips from the staff text to the manager text.
+ */
+function FirstRun({ canEdit }: { canEdit: boolean }) {
+  return (
+    // Fills the space between the header and the tab bar so the content sits centered:
+    // 212px = header (88) + its margin (20) + AppPage's bottom padding (104).
+    <section
+      aria-labelledby="first-run-title"
+      className="flex min-h-[calc(100dvh-var(--nav-h)-212px)] flex-col justify-center pb-6"
+    >
+      <div className="flex flex-col items-center text-center">
+        {/* The SVGs animate themselves (and stop for reduced motion). */}
+        <span className="relative grid h-[220px] w-[220px] place-items-center">
+          <span
+            aria-hidden
+            className="absolute inset-0 rounded-full"
+            style={{ backgroundImage: "radial-gradient(closest-side, var(--color-glow), transparent)" }}
+          />
+          <Image
+            src="/mascot/sukat-empty-stock-light.svg"
+            alt=""
+            width={210}
+            height={148}
+            className="relative dark:hidden"
+          />
+          <Image
+            src="/mascot/sukat-empty-stock-dark.svg"
+            alt=""
+            width={210}
+            height={148}
+            className="relative hidden dark:block"
+          />
+        </span>
+        <h2 id="first-run-title" className="mt-2 text-[22px] leading-tight font-extrabold text-text">
+          {canEdit ? "Add your first products" : "No products yet"}
+        </h2>
+        <p className="mt-2 max-w-[300px] text-[15px] text-muted">
+          {canEdit
+            ? "Sukat starts counting your stock as soon as your products are in. Pick the easiest way for you."
+            : "Your manager hasn't added any products yet. They'll show up here once they do."}
+        </p>
+      </div>
+
+      {canEdit && (
+        <div className="mt-[22px] flex flex-col gap-2.5">
+          <StartOption
+            primary
+            icon="camera"
+            title="Scan a receipt or list"
+            subtitle="Take a photo. Sukat reads the items for you."
+            href="/scan"
+          />
+          <StartOption icon="edit" title="Type them in" subtitle="Add one product at a time." href="/stock/new" />
+          <StartOption
+            icon="upload"
+            title="Upload a file"
+            subtitle="Excel or CSV from your old records."
+            href="/stock/upload"
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** One full-width tappable way to add products; `primary` is the filled orange one. */
+function StartOption({
+  icon,
+  title,
+  subtitle,
+  href,
+  primary = false,
+}: {
+  icon: IconName;
+  title: string;
+  subtitle: string;
+  href: string;
+  primary?: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`flex w-full items-center gap-3.5 rounded-[18px] px-3.5 py-3 text-left ${
+        primary
+          ? "min-h-[76px] bg-accent text-white shadow-[0_6px_16px_rgb(194_65_12/0.3)] hover:bg-accent-pressed"
+          : "min-h-[68px] border-[1.5px] border-border bg-surface text-text hover:bg-border/40"
+      }`}
+    >
+      <span
+        aria-hidden
+        className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${
+          primary ? "bg-white/18" : "bg-accent-soft text-accent-text"
+        }`}
+      >
+        <Icon name={icon} size={22} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2">
+          <span className="text-base leading-tight font-bold">{title}</span>
+          {primary && (
+            <span className="rounded-md bg-white px-1.5 py-0.5 text-[11px] leading-none font-extrabold tracking-[0.04em] text-accent">
+              FASTEST
+            </span>
+          )}
+        </span>
+        <span className={`mt-[3px] block text-[13px] leading-[18px] ${primary ? "text-white/85" : "text-muted"}`}>
+          {subtitle}
+        </span>
+      </span>
+      <Icon name="chevron" size={20} className={primary ? "text-white/85" : "text-muted"} />
+    </Link>
   );
 }
 
@@ -346,14 +471,14 @@ function StockRow({
         <small className="mt-[5px] flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
           <StockBadge qty={p.stock_qty} low={p.is_low_stock} />
           <span>
-          {p.category} ·{" "}
-          {p.price_centavos !== null ? (
-            `${formatPeso(p.price_centavos)}/${unitLabel(p.base_unit)}`
-          ) : canEdit ? (
-            <span className="font-bold text-accent-text">Add price</span>
-          ) : (
-            formatPeso(null)
-          )}
+            {p.category} ·{" "}
+            {p.price_centavos !== null ? (
+              `${formatPeso(p.price_centavos)}/${unitLabel(p.base_unit)}`
+            ) : canEdit ? (
+              <span className="font-bold text-accent-text">Add price</span>
+            ) : (
+              formatPeso(null)
+            )}
           </span>
         </small>
       </div>
