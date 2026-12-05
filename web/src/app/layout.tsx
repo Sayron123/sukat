@@ -3,6 +3,7 @@ import { Inter, Outfit } from "next/font/google";
 
 import { OfflineBanner } from "@/components/offline-banner";
 import { DARK_BAR, THEME_SCRIPT } from "@/lib/theme";
+import { InstallListener } from "@/lib/use-install";
 
 import "./globals.css";
 
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col font-sans">
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <OfflineBanner />
+        <InstallListener />
         {children}
       </body>
     </html>
