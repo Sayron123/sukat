@@ -122,6 +122,8 @@ class ProductPage(BaseModel):
 
 
 class ProductCounts(BaseModel):
+    total: int  # products on the Stock list (not archived)
+    archived: int
     no_price: int
     out_of_stock: int
 

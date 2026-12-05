@@ -47,7 +47,7 @@ Phase 2 adds **products**: what a store sells, in which units, and the names sta
 | `DELETE /products/{id}` | manager | Delete a product. One with no sales or stock history is removed. One with history is marked deleted (`deleted_at`): hidden from every list and search, its name and aliases free to use again, its past sales and stock history still shown under its name. 404 afterwards. |
 | `POST /products/bulk-delete` | manager | Delete up to 2000 products by id, the same way. Answers `deleted` (how many). |
 | `POST /products/bulk-archive` / `bulk-unarchive` | manager, secretary | Archive or unarchive up to 2000 products by id. Answers with the `ids` it changed, so the app can undo exactly those. |
-| `GET /products/counts` | everyone | How many active products have no price (`no_price`) and no stock left (`out_of_stock`), for the Stock pills. |
+| `GET /products/counts` | everyone | How many products are on the Stock list (`total`) and archived (`archived`), and how many active ones have no price (`no_price`) and no stock left (`out_of_stock`). For the Stock pills and the first-run empty state. |
 | `GET /products/ids` | manager, secretary | Ids matching `q`, `category`, `archived`, `no_price` and `out_of_stock`, for Select all and Delete all (up to 2000). |
 | `GET /products/catalog` | everyone | Starter items, each marked `already_in_store`. |
 | `POST /products/import` | manager, secretary | Copy chosen starter items into the store. |
