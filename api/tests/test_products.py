@@ -163,7 +163,21 @@ def test_out_of_stock_filter_and_counts(api, db, manager):
     res = api.get("/products?out_of_stock=true", headers=manager).json()
     assert [p["id"] for p in res["items"]] == [empty["id"]]
     assert api.get("/products/ids?out_of_stock=true", headers=manager).json() == [empty["id"]]
-    assert api.get("/products/counts", headers=manager).json() == {"no_price": 1, "out_of_stock": 1}
+    assert api.get("/products/counts", headers=manager).json() == {
+        "total": 2,
+        "archived": 1,
+        "no_price": 1,
+        "out_of_stock": 1,
+    }
+
+
+def test_counts_for_a_new_store_are_zero(api, manager):
+    assert api.get("/products/counts", headers=manager).json() == {
+        "total": 0,
+        "archived": 0,
+        "no_price": 0,
+        "out_of_stock": 0,
+    }
 
 
 def test_counts_need_sign_in(api):

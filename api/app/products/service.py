@@ -118,13 +118,17 @@ def search_products(
 
 
 def counts(db: Session, store_id: UUID) -> ProductCounts:
+    """Counts for the Stock page. All but `archived` count only products still on the list."""
+    active = Product.archived.is_(False)
     row = db.execute(
         select(
-            func.count().filter(Product.price_centavos.is_(None)),
-            func.count().filter(Product.stock_qty <= 0),
-        ).where(_live(store_id), Product.archived.is_(False))
+            func.count().filter(active),
+            func.count().filter(Product.archived.is_(True)),
+            func.count().filter(active, Product.price_centavos.is_(None)),
+            func.count().filter(active, Product.stock_qty <= 0),
+        ).where(_live(store_id))
     ).one()
-    return ProductCounts(no_price=row[0], out_of_stock=row[1])
+    return ProductCounts(total=row[0], archived=row[1], no_price=row[2], out_of_stock=row[3])
 
 
 def matching_ids(db: Session, store_id: UUID, search: ProductSearch) -> list[UUID]:
