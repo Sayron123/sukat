@@ -216,6 +216,45 @@ const PATHS = {
       <path d="M12 11v5M12 8h.01" />
     </>
   ),
+  /** The iPhone Share button: a box with an arrow out of the top. */
+  share: (
+    <>
+      <path d="M12 3v12M8 7l4-4 4 4" />
+      <path d="M8.5 10H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1.5" />
+    </>
+  ),
+  /** "Add to Home Screen" in the iPhone Share menu. */
+  "add-square": (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <path d="M12 8v8M8 12h8" />
+    </>
+  ),
+  /** Chrome's ⋮ menu. */
+  dots: <path d="M12 5h.01M12 12h.01M12 19h.01" strokeWidth="3.2" />,
+  /** The ··· menu in Safari and in-app browsers. */
+  "dots-h": <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3.2" />,
+  phone: (
+    <>
+      <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+      <path d="M11 18h2" />
+    </>
+  ),
+  /** Chrome's install icon: a screen with an arrow down. */
+  install: (
+    <>
+      <rect x="3" y="4" width="18" height="13" rx="2" />
+      <path d="M12 7.5v6M9.5 11l2.5 2.5 2.5-2.5M8 21h8" />
+    </>
+  ),
+  /** Scan corners around lines of text: "Sukat reads it". */
+  "scan-text": <path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 10h8M8 14h5" />,
+  copy: (
+    <>
+      <rect x="8" y="8" width="12" height="12" rx="2" />
+      <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { Icon } from "@/components/icons";
+import { InstallCard } from "@/components/install-app";
 import { Mascot, MascotMessage } from "@/components/mascot";
 import { PageHeader } from "@/components/page-header";
 import { Avatar, Badge, Card } from "@/components/ui";
@@ -92,6 +93,8 @@ export function HomeScreen() {
       </Link>
 
       <NeedsYouCard low={low} toReview={toReview} />
+
+      <InstallCard />
 
       <div className="mb-2 flex items-center justify-between">
         <h2 className="text-[17px] font-extrabold text-text">Recent activity</h2>

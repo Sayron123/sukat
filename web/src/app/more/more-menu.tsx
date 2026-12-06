@@ -8,6 +8,7 @@ import { SignOutError, useLogout } from "@/components/logout-button";
 import { PageHeader } from "@/components/page-header";
 import { Avatar, Notice, textLinkClass } from "@/components/ui";
 import { ApiError, api } from "@/lib/api-client";
+import { promptInstall, useInstallMode, type InstallMode } from "@/lib/use-install";
 import { canEditProducts, type Me, type Staff } from "@/lib/types";
 
 import { ApiStatus } from "../api-status";
@@ -100,11 +101,43 @@ function VerifyEmailNotice({ email }: { email: string }) {
   );
 }
 
+/**
+ * "Install app": opens the browser's prompt when there is one, else the steps on /install.
+ * Not shown once installed, or before the browser is checked.
+ */
+function InstallRow({ mode }: { mode: InstallMode }) {
+  const content = (
+    <>
+      <Tile icon="phone" tone="accent" />
+      <span className="min-w-0 flex-1">
+        <b className="block text-base">Install app</b>
+        <small className="mt-0.5 block text-[13px] text-muted">Open Sukat from your home screen</small>
+      </span>
+      <Icon name="chevron" size={20} className="text-muted" />
+    </>
+  );
+  return (
+    <li>
+      {mode === "prompt" ? (
+        <button type="button" onClick={() => void promptInstall()} className={`${rowClass} w-full text-text`}>
+          {content}
+        </button>
+      ) : (
+        <Link href="/install" className={`${rowClass} text-text`}>
+          {content}
+        </Link>
+      )}
+    </li>
+  );
+}
+
 /** More tab: who is signed in, links to the other screens, and Sign out. */
 export function MoreMenu() {
   const [me, setMe] = useState<Me | null>(null);
   const [staffCount, setStaffCount] = useState<number | null>(null);
   const signOut = useLogout();
+  const installMode = useInstallMode();
+  const showInstall = installMode !== "installed" && installMode !== "unknown";
   useEffect(() => {
     api<Me>("auth/me").then(setMe, () => {});
     api<Staff[]>("staff").then((s) => setStaffCount(s.length), () => {});
@@ -152,8 +185,9 @@ export function MoreMenu() {
         <section key={g.title} className="mt-4.5">
           <h2 className="mb-2 px-1 text-xs font-bold tracking-[0.06em] text-muted uppercase">{g.title}</h2>
           <ul className="stagger overflow-hidden rounded-card border border-border bg-surface">
+            {g.title === "App" && showInstall && <InstallRow mode={installMode} />}
             {g.items.map((i, n) => (
-              <li key={i.href} className={n > 0 ? "border-t border-border" : ""}>
+              <li key={i.href} className={n > 0 || (g.title === "App" && showInstall) ? "border-t border-border" : ""}>
                 <Link href={i.href} className={`${rowClass} text-text`}>
                   <Tile icon={i.icon} tone={i.accent ? "accent" : "plain"} />
                   <span className="min-w-0 flex-1">
