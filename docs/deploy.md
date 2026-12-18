@@ -162,6 +162,30 @@ Put it behind HTTPS (Caddy, nginx, or your host's load balancer). In production 
 - Check database backups are running, and try one restore.
 - Set AI spending limits in the Anthropic or Google console.
 
+## Free test setup (no card)
+
+For testing only, not for real stores. Supabase Free (Singapore) for the database, Render Free for the API, Vercel Hobby for the web app, Gmail SMTP for email, and the Gemini free tier for AI.
+
+1. Create the Supabase project (step 2) and copy the Session pooler connection string.
+2. Gmail: turn on 2-Step Verification, then make an **App Password** (Google Account → Security → App passwords).
+3. Gemini: get a key at Google AI Studio. The free tier may use your data for training, so use test data only.
+4. Render → **New → Blueprint** → pick this repo. It reads `render.yaml` and asks for:
+   - `DATABASE_URL`: from step 1, in the form shown in step 2
+   - `CORS_ORIGINS` and `WEB_APP_URL`: your Vercel address, e.g. `https://sukat.vercel.app`
+   - `PUBLIC_API_URL`: the Render address, e.g. `https://sukat-api.onrender.com`
+   - `SMTP_USERNAME` and `SMTP_FROM`: your Gmail address; `SMTP_PASSWORD`: the App Password
+   - `GEMINI_API_KEY`: from step 3
+
+   If you don't know the Render address yet, put a placeholder, deploy, then fix it under **Environment**.
+5. Vercel: set up the web app (step 5) with `API_URL` and `NEXT_PUBLIC_API_URL` set to the Render address. Copy `INTERNAL_API_SECRET` from Render's **Environment** tab so both match.
+
+What to expect on the free plans:
+- The API sleeps after 15 minutes without traffic; the first request after that takes about a minute.
+- Photos are saved on the API's temporary disk and are lost on every restart or deploy.
+- Supabase Free pauses after 7 days without use and has no backups.
+
+Before real stores use it, move to Render Starter, Supabase Pro and R2 (`STORAGE_BACKEND=r2`).
+
 ## Updating
 
 1. Merge to `main` (CI must be green: lint, tests, web build, API image).
